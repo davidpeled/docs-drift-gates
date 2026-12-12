@@ -75,9 +75,11 @@ def run_gates(
     """
     root = Path(root).resolve()
     config = config or load_config(root)
-    base_info = resolve_base(root, base) if base else None
-    ctx = GateContext.create(root, config, base_info)
     selected = set(gates)
+    # Only drift and changelog compare with the base: the other gates run without its history.
+    uses_base = "drift" in selected or "changelog" in selected
+    base_info = resolve_base(root, base) if base and uses_base else None
+    ctx = GateContext.create(root, config, base_info)
     findings: list[Finding] = []
     head: list[Surface] = []
 

@@ -90,7 +90,9 @@ reports are reviewed.
 
 ## Comparing with the base
 
-DOC005 and DOC007 compare the head with the merge base of `--base` and `HEAD`:
+DOC005 and DOC007 compare the head with the merge base of `--base` and `HEAD`. Only the `drift` and `changelog`
+gates resolve it: `samples`, `commands` and `api` ignore `--base`, so they run in a shallow checkout even when
+`GITHUB_BASE_REF` is set.
 
 1. `git merge-base <base> HEAD`.
 2. Changed files: `git diff --name-only <merge-base>`, plus untracked files, so the gates also work before a

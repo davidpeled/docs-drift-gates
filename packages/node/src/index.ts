@@ -78,9 +78,11 @@ export function extractSurface(root: string, config: GatesConfig = loadConfig(ro
 export function runGates(options: RunOptions = {}): RunResult {
   const root = path.resolve(options.root ?? process.cwd());
   const config = options.config ?? loadConfig(root);
-  const base = options.base ? resolveBase(root, options.base) : undefined;
-  const ctx = createContext(root, config, base);
   const gates = new Set(options.gates ?? DEFAULT_GATES);
+  // Only drift and changelog compare with the base: the other gates run without its history.
+  const usesBase = gates.has("drift") || gates.has("changelog");
+  const base = options.base && usesBase ? resolveBase(root, options.base) : undefined;
+  const ctx = createContext(root, config, base);
   const notes: string[] = [];
   const findings: Finding[] = [];
   let head: Surface | undefined;

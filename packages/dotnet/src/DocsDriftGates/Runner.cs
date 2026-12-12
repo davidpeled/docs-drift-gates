@@ -37,7 +37,9 @@ internal static class Runner
     {
         root = Path.GetFullPath(root);
         config ??= GatesConfig.Load(root);
-        var baseInfo = baseRef is null ? null : Git.ResolveBase(root, baseRef);
+        // Only drift and changelog compare with the base: the other gates run without its history.
+        var usesBase = gates.Contains("drift") || gates.Contains("changelog");
+        var baseInfo = baseRef is null || !usesBase ? null : Git.ResolveBase(root, baseRef);
         var ctx = new GateContext(root, config, baseInfo);
         var findings = new List<Finding>();
         ApiSurface? head = null;

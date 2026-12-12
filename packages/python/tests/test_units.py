@@ -328,6 +328,7 @@ def test_base_handling(tmp_path: Path) -> None:
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
     with pytest.raises(ValueError, match="merge base"):
         run_gates(tmp_path, "no-such-ref", ["changelog"])
+    assert run_gates(tmp_path, "no-such-ref", ["samples", "api"]).findings == []
     assert "DOC007 need --base" in run_gates(tmp_path, gates=["changelog"]).notes[0]
 
 

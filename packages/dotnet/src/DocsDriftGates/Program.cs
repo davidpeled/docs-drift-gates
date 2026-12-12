@@ -109,9 +109,10 @@ internal static class Program
             {
                 return Surface(root, options.GetValueOrDefault("out"), options.GetValueOrDefault("check"), stdout, stderr);
             }
-            var baseRef = options.GetValueOrDefault("base")
-                ?? Environment.GetEnvironmentVariable("DOCS_GATES_BASE")
-                ?? (Environment.GetEnvironmentVariable("GITHUB_BASE_REF") is { Length: > 0 } pr ? $"origin/{pr}" : null);
+            // An empty value counts as unset: CI sets DOCS_GATES_BASE="" when there is no base commit.
+            var baseRef = NonEmpty(options.GetValueOrDefault("base"))
+                ?? NonEmpty(Environment.GetEnvironmentVariable("DOCS_GATES_BASE"))
+                ?? (NonEmpty(Environment.GetEnvironmentVariable("GITHUB_BASE_REF")) is { } pr ? $"origin/{pr}" : null);
             IReadOnlyList<string> gates = command == "check" ? Runner.DefaultGates : [command];
             var result = Runner.Run(root, baseRef, [.. gates], options.GetValueOrDefault("container", ""));
             if (result.Findings.Count > 0)
@@ -163,4 +164,6 @@ internal static class Program
         }
         return 0;
     }
+
+    private static string? NonEmpty(string? value) => string.IsNullOrEmpty(value) ? null : value;
 }

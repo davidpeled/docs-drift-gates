@@ -348,6 +348,11 @@ describe("base handling", () => {
       /merge base/,
     );
   });
+  it("resolves the base only for the gates that use it", () => {
+    const root = project({ "README.md": "" });
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    expect(runGates({ root, base: "no-such-ref", gates: ["samples", "api"] }).findings).toEqual([]);
+  });
   it("notes the rules a missing base skips", () => {
     expect(runGates({ root: project({}), gates: ["changelog"] }).notes[0]).toMatch(
       /DOC007 need --base/,
@@ -357,8 +362,13 @@ describe("base handling", () => {
 
 describe("cli", () => {
   const cli = path.resolve(import.meta.dirname, "../dist/cli.js");
+  // Without a base, whatever CI sets (GITHUB_BASE_REF on a pull request) does not leak into the runs.
   const run = (args: string[], cwd: string) =>
-    spawnSync(process.execPath, [cli, ...args], { cwd, encoding: "utf8" });
+    spawnSync(process.execPath, [cli, ...args], {
+      cwd,
+      encoding: "utf8",
+      env: { ...process.env, GITHUB_BASE_REF: "", DOCS_GATES_BASE: "" },
+    });
   it("runs commands and sets the exit code", () => {
     const root = project({
       "README.md": "```ts\nconst x: string = 1;\n```\n",
@@ -378,5 +388,16 @@ describe("cli", () => {
     expect(run(["surface"], root).stdout.trim()).toBe("[]");
     writeFileSync(path.join(root, "docs-gates.json"), "{bad");
     expect(run(["check"], root).status).toBe(2);
+  });
+  it("treats an empty base as unset", () => {
+    const root = project({ "README.md": "" });
+    const runWith = (args: string[], base: string) =>
+      spawnSync(process.execPath, [cli, ...args], {
+        cwd: root,
+        encoding: "utf8",
+        env: { ...process.env, GITHUB_BASE_REF: "", DOCS_GATES_BASE: base },
+      });
+    expect(runWith(["changelog"], "").status).toBe(0);
+    expect(runWith(["changelog", "--base", ""], "no-such-ref").status).toBe(2);
   });
 });
