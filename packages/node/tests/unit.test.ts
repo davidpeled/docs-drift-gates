@@ -362,8 +362,13 @@ describe("base handling", () => {
 
 describe("cli", () => {
   const cli = path.resolve(import.meta.dirname, "../dist/cli.js");
+  // Without a base, whatever CI sets (GITHUB_BASE_REF on a pull request) does not leak into the runs.
   const run = (args: string[], cwd: string) =>
-    spawnSync(process.execPath, [cli, ...args], { cwd, encoding: "utf8" });
+    spawnSync(process.execPath, [cli, ...args], {
+      cwd,
+      encoding: "utf8",
+      env: { ...process.env, GITHUB_BASE_REF: "", DOCS_GATES_BASE: "" },
+    });
   it("runs commands and sets the exit code", () => {
     const root = project({
       "README.md": "```ts\nconst x: string = 1;\n```\n",
