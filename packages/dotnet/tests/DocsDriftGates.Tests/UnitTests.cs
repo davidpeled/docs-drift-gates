@@ -395,6 +395,16 @@ public sealed class UnitTests : IDisposable
         Assert.Equal(0, Run("surface", "--root", root));
         Assert.Contains("\"id\": \"A\"", LastOut, StringComparison.Ordinal);
         Assert.Equal(2, Run("check", "--root", root, "--base", "no-such-ref"));
+        Assert.Equal(0, Run("changelog", "--root", root, "--base", ""));
+        Environment.SetEnvironmentVariable("DOCS_GATES_BASE", "");
+        try
+        {
+            Assert.Equal(0, Run("changelog", "--root", root));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("DOCS_GATES_BASE", null);
+        }
     }
 
     private static string LastOut { get; set; } = "";

@@ -379,4 +379,15 @@ describe("cli", () => {
     writeFileSync(path.join(root, "docs-gates.json"), "{bad");
     expect(run(["check"], root).status).toBe(2);
   });
+  it("treats an empty base as unset", () => {
+    const root = project({ "README.md": "" });
+    const runWith = (args: string[], base: string) =>
+      spawnSync(process.execPath, [cli, ...args], {
+        cwd: root,
+        encoding: "utf8",
+        env: { ...process.env, GITHUB_BASE_REF: "", DOCS_GATES_BASE: base },
+      });
+    expect(runWith(["changelog"], "").status).toBe(0);
+    expect(runWith(["changelog", "--base", ""], "no-such-ref").status).toBe(2);
+  });
 });

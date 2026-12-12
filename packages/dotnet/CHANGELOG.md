@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- An empty `--base`, `DOCS_GATES_BASE` or `GITHUB_BASE_REF` now counts as unset, so the base-dependent rules
+  are skipped with a note instead of failing with `cannot find a merge base of ""`. CI sets `DOCS_GATES_BASE` to
+  an empty value when a push has no base commit.
+
 ## 0.1.0
 
 ### Minor Changes

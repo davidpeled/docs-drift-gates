@@ -110,9 +110,10 @@ function main(argv: string[]): number {
     return 0;
   }
 
+  // An empty value counts as unset: CI sets DOCS_GATES_BASE="" when there is no base commit.
   const base =
-    values.base ??
-    process.env.DOCS_GATES_BASE ??
+    values.base ||
+    process.env.DOCS_GATES_BASE ||
     (process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : undefined);
   const gates: readonly GateName[] = command === "check" ? DEFAULT_GATES : [command as GateName];
   const result = runGates({
