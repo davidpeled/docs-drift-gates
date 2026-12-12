@@ -357,6 +357,7 @@ public sealed class UnitTests : IDisposable
         var root = Project([]);
         Process.Start(new ProcessStartInfo("git", "init -q") { WorkingDirectory = root })!.WaitForExit();
         Assert.Throws<ConfigException>(() => Runner.Run(root, "no-such-ref", ["changelog"]));
+        Assert.Empty(Runner.Run(root, "no-such-ref", ["samples", "api"]).Findings);
         Assert.Contains("DOC007 need --base", Runner.Run(root, null, ["changelog"]).Notes[0], StringComparison.Ordinal);
     }
 

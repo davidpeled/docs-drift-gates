@@ -348,6 +348,11 @@ describe("base handling", () => {
       /merge base/,
     );
   });
+  it("resolves the base only for the gates that use it", () => {
+    const root = project({ "README.md": "" });
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    expect(runGates({ root, base: "no-such-ref", gates: ["samples", "api"] }).findings).toEqual([]);
+  });
   it("notes the rules a missing base skips", () => {
     expect(runGates({ root: project({}), gates: ["changelog"] }).notes[0]).toMatch(
       /DOC007 need --base/,

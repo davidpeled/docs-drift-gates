@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `samples`, `commands` and `api` ignore `--base` and no longer run `git merge-base`, so they work in a shallow
+  checkout of a pull request, where `GITHUB_BASE_REF` sets a base that is not fetched.
 - An empty `--base`, `DOCS_GATES_BASE` or `GITHUB_BASE_REF` now counts as unset, so the base-dependent rules
   are skipped with a note instead of failing with `cannot find a merge base of ""`. CI sets `DOCS_GATES_BASE` to
   an empty value when a push has no base commit.
