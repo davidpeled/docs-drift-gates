@@ -1,4 +1,5 @@
 import type { Finding } from "../findings.js";
+import { escapeRegExp } from "../glob.js";
 import {
   indexNames,
   staleReason,
@@ -27,7 +28,7 @@ function byId(
 }
 
 const mentions = (text: string, name: string): boolean =>
-  new RegExp(`(^|[^\\w$])${name.replace(/[$]/g, "\\$")}([^\\w$]|$)`).test(text);
+  new RegExp(`(^|[^\\w$])${escapeRegExp(name)}([^\\w$]|$)`).test(text);
 
 /**
  * DOC005 signature-change-documented: every id whose signature differs between `base` and `head` needs a

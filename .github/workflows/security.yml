@@ -122,6 +122,7 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: none
           queries: security-extended
+          config-file: ./.github/codeql/codeql-config.yml
       # Code scanning needs GitHub Advanced Security on a private repo, so while the repo is private the results
       # are not uploaded: they are kept as an artifact and any finding fails the job instead.
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5

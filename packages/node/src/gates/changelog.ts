@@ -3,7 +3,7 @@ import path from "node:path";
 import type { PackageConfig } from "../config.js";
 import type { Finding } from "../findings.js";
 import { showAtBase } from "../git.js";
-import { findFiles } from "../glob.js";
+import { escapeRegExp, findFiles } from "../glob.js";
 import type { GateContext } from "./context.js";
 
 /** A version read from a manifest, with the line it is on. */
@@ -104,7 +104,7 @@ export function discoverPackages(ctx: GateContext): Required<PackageConfig>[] {
 
 /** The version as it appears in a heading: not part of a longer version (`1.2.3` is not in `1.2.30`). */
 const headingHasVersion = (line: string, version: string): boolean =>
-  new RegExp(`(^|[^\\w.])v?${version.replace(/[.+]/g, "\\$&")}(?![\\w-]|\\.\\d)`).test(line);
+  new RegExp(`(^|[^\\w.])v?${escapeRegExp(version)}(?![\\w-]|\\.\\d)`).test(line);
 
 /** DOC007 version-bump-has-changelog and DOC008 changelog-has-version. */
 export function runChangelogGate(ctx: GateContext): Finding[] {
