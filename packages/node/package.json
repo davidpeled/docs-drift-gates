@@ -1,6 +1,6 @@
 {
   "name": "docs-drift-gates",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "CI gates for TypeScript and JavaScript docs: Markdown code samples type-check, tagged README commands run, every exported symbol is documented with matching @param names, docs follow signature changes, and a version bump comes with a changelog entry",
   "author": {
     "name": "David",
