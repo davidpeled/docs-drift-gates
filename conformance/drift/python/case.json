@@ -1,0 +1,13 @@
+{
+  "description": "Signature changes need a doc or docs-page change (formatting is not a change); references to removed names and missing members are stale, re-exports resolve.",
+  "language": "python",
+  "gates": [
+    "drift"
+  ],
+  "expect": [
+    "README.md:5 DOC006",
+    "README.md:5 DOC006",
+    "src/acme/payments.py:24 DOC006",
+    "src/acme/payments.py:4 DOC005"
+  ]
+}

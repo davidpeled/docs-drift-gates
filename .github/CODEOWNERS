@@ -1,0 +1,3 @@
+# Code owners are requested for review automatically. Make that review required with
+# "Require review from Code Owners" in the main ruleset (see CONTRIBUTING.md).
+* @davidpeled

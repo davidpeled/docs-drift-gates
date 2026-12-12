@@ -1,0 +1,49 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      typescript-eslint:
+        patterns: ["@typescript-eslint/*", "typescript-eslint"]
+      vitest:
+        patterns: ["vitest", "@vitest/*"]
+      nx:
+        patterns: ["nx", "@nx/*"]
+    ignore:
+      # Pinned to 6.0.x until typescript-eslint supports TypeScript 7 (see AGENTS.md).
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Types track the oldest supported Node (22, see engines); bump the major with the engines.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: uv
+    directory: /packages/python
+    schedule:
+      interval: weekly
+    groups:
+      python-dev:
+        patterns: ["*"]
+  - package-ecosystem: nuget
+    directory: /packages/dotnet
+    schedule:
+      interval: weekly
+    groups:
+      dotnet:
+        patterns: ["*"]
+  - package-ecosystem: dotnet-sdk
+    directory: /packages/dotnet
+    schedule:
+      interval: weekly
+    ignore:
+      # Stays on the LTS SDK (.NET 10); move to the next LTS on purpose, with the docs that name it.
+      - dependency-name: dotnet-sdk
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

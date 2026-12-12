@@ -1,0 +1,19 @@
+{
+  "description": "Every export needs a doc comment; documented @param names must match the signature; @internal and private are not public.",
+  "language": "typescript",
+  "gates": [
+    "api"
+  ],
+  "expect": [
+    "src/helper.ts:1 DOC003",
+    "src/index.ts:15 DOC003",
+    "src/index.ts:20 DOC004",
+    "src/index.ts:23 DOC004",
+    "src/index.ts:36 DOC004",
+    "src/index.ts:45 DOC003",
+    "src/index.ts:56 DOC003",
+    "src/index.ts:59 DOC003",
+    "src/index.ts:66 DOC003",
+    "src/index.ts:69 DOC003"
+  ]
+}

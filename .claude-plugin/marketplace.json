@@ -1,0 +1,37 @@
+{
+  "name": "docs-drift-gates",
+  "description": "Skills that add the docs-drift-gates CI gates (npm, PyPI, .NET tool) to your project: compiled samples, tested README commands, documented APIs, drift detection and changelog checks.",
+  "owner": {
+    "name": "David",
+    "url": "https://github.com/davidpeled"
+  },
+  "metadata": {
+    "description": "Skills that add the docs-drift-gates CI gates (npm, PyPI, .NET tool) to your project: compiled samples, tested README commands, documented APIs, drift detection and changelog checks."
+  },
+  "plugins": [
+    {
+      "name": "docs-gates-node",
+      "source": "./plugins/docs-gates-node",
+      "description": "Add docs-drift-gates (npm) to a TypeScript or JavaScript project: samples type-check, README commands run, exported API documented, docs follow signature changes, version bumps have changelog entries.",
+      "version": "0.1.0",
+      "category": "documentation",
+      "tags": ["docs", "typescript", "javascript", "ci", "changelog"]
+    },
+    {
+      "name": "docs-gates-python",
+      "source": "./plugins/docs-gates-python",
+      "description": "Add docs-drift-gates (PyPI) to a Python project: samples compile, README commands run, public API has matching docstrings, docs follow signature changes, version bumps have changelog entries.",
+      "version": "0.1.0",
+      "category": "documentation",
+      "tags": ["docs", "python", "docstrings", "ci", "changelog"]
+    },
+    {
+      "name": "docs-gates-dotnet",
+      "source": "./plugins/docs-gates-dotnet",
+      "description": "Add the DocsDriftGates .NET tool to a C# solution: samples compile, README commands run, public API has matching XML docs, docs follow signature changes, version bumps have changelog entries.",
+      "version": "0.1.0",
+      "category": "documentation",
+      "tags": ["docs", "csharp", "dotnet", "xml-docs", "ci", "changelog"]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "description": "Shell blocks tagged test: exit codes, exact, contains and ellipsis output, hidden setup, skip, cwd.",
+  "gates": [
+    "commands"
+  ],
+  "expect": [
+    "README.md:11 DOC002",
+    "README.md:34 DOC002",
+    "README.md:96 DOC002"
+  ]
+}

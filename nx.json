@@ -1,0 +1,43 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "defaultBase": "main",
+  "neverConnectToCloud": true,
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals"],
+    "sharedGlobals": [
+      "{workspaceRoot}/nx.json",
+      "{workspaceRoot}/.github/workflows/ci.yml",
+      "{workspaceRoot}/.github/actions/nx/action.yml"
+    ],
+    "conformance": ["{workspaceRoot}/conformance/**/*"]
+  },
+  "targetDefaults": {
+    "format-check": {
+      "cache": true
+    },
+    "lint": {
+      "cache": true
+    },
+    "typecheck": {
+      "cache": true
+    },
+    "test": {
+      "cache": true
+    },
+    "build": {
+      "cache": true
+    },
+    "package": {
+      "cache": false
+    },
+    "docs": {
+      "cache": false
+    },
+    "commands": {
+      "cache": false
+    }
+  },
+  "tui": {
+    "enabled": false
+  }
+}

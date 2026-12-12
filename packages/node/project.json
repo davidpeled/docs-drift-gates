@@ -1,0 +1,93 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "node-gates",
+  "tags": ["lang:typescript", "scope:package"],
+  "namedInputs": {
+    "toolchain": [
+      "{workspaceRoot}/package-lock.json",
+      "{workspaceRoot}/tsconfig.base.json",
+      {
+        "runtime": "node --version"
+      },
+      "sharedGlobals"
+    ],
+    "published": [
+      "{projectRoot}/bin/**/*",
+      "{projectRoot}/src/**/*",
+      "{projectRoot}/package.json",
+      "{projectRoot}/tsconfig.build.json",
+      "{projectRoot}/README.md",
+      "{projectRoot}/LICENSE",
+      "{projectRoot}/NOTICE"
+    ],
+    "production": [
+      "{projectRoot}/bin/**/*",
+      "{projectRoot}/src/**/*",
+      "{projectRoot}/package.json",
+      "{projectRoot}/tsconfig.build.json",
+      "toolchain"
+    ],
+    "examples": ["{workspaceRoot}/examples/typescript/**/*"]
+  },
+  "targets": {
+    "build": {
+      "executor": "nx:run-script",
+      "options": {
+        "script": "build"
+      },
+      "inputs": ["production"],
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "package": {
+      "command": "node scripts/check-package-size.mjs",
+      "dependsOn": ["build"],
+      "inputs": [
+        "production",
+        "{projectRoot}/README.md",
+        "{projectRoot}/LICENSE",
+        "{projectRoot}/NOTICE",
+        "{workspaceRoot}/scripts/check-package-size.mjs"
+      ]
+    },
+    "lint": {
+      "command": "eslint packages/node --max-warnings 0",
+      "inputs": ["default", "toolchain", "{workspaceRoot}/eslint.config.js"],
+      "dependsOn": ["build"]
+    },
+    "typecheck": {
+      "command": "tsc -p packages/node/tsconfig.json --noEmit",
+      "inputs": ["default", "toolchain"]
+    },
+    "test": {
+      "command": "vitest run --coverage",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["build"],
+      "inputs": ["default", "examples", "conformance", "toolchain"],
+      "outputs": ["{projectRoot}/coverage"]
+    },
+    "commands": {
+      "command": "node packages/node/dist/cli.js commands",
+      "dependsOn": ["build"],
+      "inputs": ["default", "{workspaceRoot}/**/*.md", "{workspaceRoot}/docs-gates.json"],
+      "options": {
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "docs": {
+      "command": "node packages/node/dist/cli.js check",
+      "options": {
+        "cwd": "{workspaceRoot}"
+      },
+      "dependsOn": ["build"],
+      "inputs": [
+        "production",
+        "{workspaceRoot}/**/*.md",
+        "{workspaceRoot}/docs-gates.json",
+        "{workspaceRoot}/packages/python/pyproject.toml",
+        "{workspaceRoot}/packages/dotnet/src/**/*.csproj"
+      ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "description": "Three packages in one repo. Only the C# one bumps without touching its changelog, which sits two folders above its .csproj.",
+  "gates": [
+    "changelog"
+  ],
+  "expect": [
+    "packages/dotnet/src/Acme/Acme.csproj:4 DOC007",
+    "packages/dotnet/CHANGELOG.md:1 DOC008"
+  ]
+}

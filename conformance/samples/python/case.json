@@ -1,0 +1,12 @@
+{
+  "description": "Python blocks compile (syntax); skip markers, hidden setup, top-level await, pycon prompts, list indentation.",
+  "language": "python",
+  "gates": [
+    "samples"
+  ],
+  "expect": [
+    "README.md:10 DOC001",
+    "README.md:47 DOC001",
+    "README.md:59 DOC001"
+  ]
+}

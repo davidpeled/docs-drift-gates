@@ -1,0 +1,11 @@
+dist
+coverage
+package-lock.json
+.changeset/*.md
+.nx
+# Conformance fixtures are inputs to the gates: their exact bytes (spacing, line numbers) are what the tests assert.
+conformance
+packages/python/.venv
+packages/dotnet/**/bin
+packages/dotnet/**/obj
+packages/dotnet/**/packages.lock.json

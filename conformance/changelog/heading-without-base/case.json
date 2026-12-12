@@ -1,0 +1,9 @@
+{
+  "description": "Without a base only DOC008 runs: 1.2.30 and 1.2.3-beta.1 headings do not count for version 1.2.3, Unreleased does not either.",
+  "gates": [
+    "changelog"
+  ],
+  "expect": [
+    "CHANGELOG.md:1 DOC008"
+  ]
+}

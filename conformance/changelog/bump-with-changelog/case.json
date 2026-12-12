@@ -1,0 +1,7 @@
+{
+  "description": "The version and the changelog change together; Keep a Changelog style headings count.",
+  "gates": [
+    "changelog"
+  ],
+  "expect": []
+}

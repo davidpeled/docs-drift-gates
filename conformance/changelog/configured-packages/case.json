@@ -1,0 +1,9 @@
+{
+  "description": "Configured packages replace discovery; a computed version ($(...)) is not checked; a new manifest at the base is not a bump.",
+  "gates": [
+    "changelog"
+  ],
+  "expect": [
+    "app/package.json:3 DOC007"
+  ]
+}

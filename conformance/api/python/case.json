@@ -1,0 +1,19 @@
+{
+  "description": "Public functions, classes and methods need docstrings; documented parameters (Google, NumPy, Sphinx) must match; __all__, _private and the class docstring for __init__.",
+  "language": "python",
+  "gates": [
+    "api"
+  ],
+  "expect": [
+    "src/acme/billing.py:19 DOC003",
+    "src/acme/billing.py:22 DOC004",
+    "src/acme/billing.py:26 DOC004",
+    "src/acme/billing.py:43 DOC004",
+    "src/acme/billing.py:57 DOC003",
+    "src/acme/billing.py:61 DOC004",
+    "src/acme/billing.py:70 DOC004",
+    "src/acme/billing.py:81 DOC004",
+    "src/acme/billing.py:85 DOC004",
+    "src/acme/billing.py:90 DOC003"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "description": "package.json version changes but CHANGELOG.md does not: DOC007 on the version line, DOC008 for the missing heading.",
+  "gates": [
+    "changelog"
+  ],
+  "expect": [
+    "CHANGELOG.md:1 DOC008",
+    "package.json:3 DOC007"
+  ]
+}

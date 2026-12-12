@@ -1,0 +1,6 @@
+{
+  "packages": [
+    { "manifest": "app/package.json", "changelog": "docs/RELEASES.md" },
+    { "manifest": "lib/Lib.csproj" }
+  ]
+}

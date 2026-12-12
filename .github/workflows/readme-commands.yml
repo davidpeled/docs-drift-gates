@@ -1,0 +1,58 @@
+name: README commands
+
+# DOC002 on this repository: every shell block tagged `test` in its Markdown runs in a fresh container, and must
+# exit with the expected code and print the expected output (see docs/rules/readme-command-runs.md). It is slow,
+# so it is not part of CI's `docs` targets: it runs nightly, and on pull requests that touch Markdown or the files
+# a README command depends on (manifests, lock files, the CLI sources).
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  pull_request:
+    branches: [main]
+    paths:
+      - "**/*.md"
+      - "docs-gates.json"
+      - "package.json"
+      - "package-lock.json"
+      - "packages/*/package.json"
+      - "packages/*/pyproject.toml"
+      - "packages/*/uv.lock"
+      - "packages/**/*.csproj"
+      - "packages/*/Directory.*.props"
+      - "packages/node/src/**"
+      - "packages/node/bin/**"
+      - "packages/python/src/**"
+      - "nx.json"
+      - "**/project.json"
+      - ".github/workflows/readme-commands.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: readme-commands-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  commands:
+    name: README commands (clean container)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # The blocks use the repository's own builds: `npx docs-gates` (the npm package) and
+      # `python3 -m docs_drift_gates` (the Python package, from source).
+      - run: npx nx run node-gates:build --output-style=static
+      # Each block runs in a fresh node:24 container (Node and Python 3) with the repository mounted at /work,
+      # so nothing a block installs or leaves behind outside the repository reaches the next one.
+      - name: docs-gates commands
+        run: npx docs-gates commands --container node:24 --format github
