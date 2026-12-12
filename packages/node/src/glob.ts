@@ -19,6 +19,11 @@ export const SKIPPED_DIRS = new Set([
   "coverage",
 ]);
 
+/** `text` with every regular expression metacharacter escaped, like Python's `re.escape` and .NET's `Regex.Escape`. */
+export function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /**
  * Turns a glob into a regular expression over `/`-separated relative paths. `**` matches any number of path
  * segments (zero included), `*` anything within a segment and `?` one character. The whole path must match.

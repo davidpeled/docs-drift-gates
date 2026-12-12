@@ -1,0 +1,12 @@
+# CodeQL settings for the Security workflow.
+#
+# docs-gates never renders or sanitizes HTML: it reads Markdown line by line and turns inline code into symbol
+# names. These queries look for HTML filters and sanitizers, so here they only flag the parser that finds
+# `<!-- docs-gates: ... -->` directives on one line, and the code that strips generics such as `List<T>`.
+query-filters:
+  - exclude:
+      id:
+        - js/bad-tag-filter
+        - py/bad-tag-filter
+        - js/incomplete-multi-character-sanitization
+        - py/incomplete-multi-character-sanitization
