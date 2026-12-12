@@ -1,0 +1,12 @@
+docs-drift-gates
+Copyright (c) 2026 David (https://github.com/davidpeled) and contributors
+
+This project is licensed under the MIT License (see LICENSE).
+
+This project builds on the following open-source software, each under its own license:
+
+- Roslyn, the .NET Compiler Platform (MIT), shipped with the tool - https://github.com/dotnet/roslyn
+- .NET SDK and runtime (MIT) - https://github.com/dotnet/sdk
+- xUnit.net (Apache-2.0) - https://xunit.net
+- coverlet (MIT) - https://github.com/coverlet-coverage/coverlet
+- Microsoft.NET.Test.Sdk (MIT) - https://github.com/microsoft/vstest

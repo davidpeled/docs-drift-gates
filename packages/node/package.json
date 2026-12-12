@@ -1,0 +1,79 @@
+{
+  "name": "docs-drift-gates",
+  "version": "0.1.0",
+  "description": "CI gates for TypeScript and JavaScript docs: Markdown code samples type-check, tagged README commands run, every exported symbol is documented with matching @param names, docs follow signature changes, and a version bump comes with a changelog entry",
+  "author": {
+    "name": "David",
+    "url": "https://github.com/davidpeled"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/davidpeled/docs-drift-gates.git",
+    "directory": "packages/node"
+  },
+  "homepage": "https://github.com/davidpeled/docs-drift-gates/tree/main/packages/node#readme",
+  "bugs": {
+    "url": "https://github.com/davidpeled/docs-drift-gates/issues"
+  },
+  "keywords": [
+    "docs",
+    "documentation",
+    "doctest",
+    "markdown",
+    "readme",
+    "tsdoc",
+    "jsdoc",
+    "api",
+    "changelog",
+    "ci",
+    "lint"
+  ],
+  "type": "module",
+  "bin": {
+    "docs-gates": "./bin/docs-gates.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "bin",
+    "dist",
+    "!dist/**/*.map",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "typescript": ">=5.4"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

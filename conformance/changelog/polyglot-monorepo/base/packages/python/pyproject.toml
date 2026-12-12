@@ -1,0 +1,6 @@
+[build-system]
+requires = ["hatchling"]
+
+[project]
+name = "acme"
+version = "1.0.0"

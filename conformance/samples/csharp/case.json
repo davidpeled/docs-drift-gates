@@ -1,0 +1,12 @@
+{
+  "description": "C# blocks compile with Roslyn: top-level statements or a library, implicit usings, hidden setup with hoisted using directives, skip markers, list indentation.",
+  "language": "csharp",
+  "gates": [
+    "samples"
+  ],
+  "expect": [
+    "README.md:11 DOC001",
+    "README.md:42 DOC001",
+    "README.md:55 DOC001"
+  ]
+}

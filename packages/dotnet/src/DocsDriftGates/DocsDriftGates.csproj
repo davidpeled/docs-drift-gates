@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- net8.0 with RollForward=Major runs on the .NET 8 runtime and every newer one. -->
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <RootNamespace>DocsDriftGates</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>docs-gates</ToolCommandName>
+    <PackageId>DocsDriftGates</PackageId>
+    <Version>0.1.0</Version>
+    <Description>CI gates for C# docs, as a .NET tool (docs-gates): C# code samples in Markdown compile, tagged README commands run, every public type and member has an XML doc comment whose param tags match the signature, docs follow public signature changes, and a version bump in a .csproj, Directory.Build.props, package.json or pyproject.toml comes with a changelog entry. Same rules (DOC001-DOC008) as the npm and PyPI packages.</Description>
+    <PackageTags>docs;documentation;xml-docs;markdown;readme;doctest;api;changelog;ci;lint;dotnet-tool</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/davidpeled/docs-drift-gates/tree/main/packages/dotnet#readme</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/davidpeled/docs-drift-gates</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReleaseNotes>https://github.com/davidpeled/docs-drift-gates/blob/main/packages/dotnet/CHANGELOG.md</PackageReleaseNotes>
+    <IncludeSymbols>false</IncludeSymbols>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DocsDriftGates.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="" Visible="false" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="" Visible="false" />
+    <None Include="../../NOTICE" Pack="true" PackagePath="" Visible="false" />
+  </ItemGroup>
+
+</Project>

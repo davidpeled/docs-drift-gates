@@ -1,0 +1,13 @@
+{
+  "description": "Signature changes need a doc or docs-page change (formatting is not a change); references to removed names and missing members are stale.",
+  "language": "typescript",
+  "gates": [
+    "drift"
+  ],
+  "expect": [
+    "README.md:5 DOC006",
+    "README.md:5 DOC006",
+    "src/index.ts:2 DOC005",
+    "src/index.ts:18 DOC006"
+  ]
+}

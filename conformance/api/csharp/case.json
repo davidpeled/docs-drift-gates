@@ -1,0 +1,20 @@
+{
+  "description": "Public types and members need XML docs; documented <param> names must match; internal, private and undocumented overrides are not checked; record parameters use the type's docs.",
+  "language": "csharp",
+  "gates": [
+    "api"
+  ],
+  "expect": [
+    "src/Acme/Billing.cs:10 DOC003",
+    "src/Acme/Billing.cs:13 DOC004",
+    "src/Acme/Billing.cs:15 DOC004",
+    "src/Acme/Billing.cs:32 DOC004",
+    "src/Acme/Billing.cs:37 DOC003",
+    "src/Acme/Billing.cs:44 DOC003",
+    "src/Acme/Billing.cs:47 DOC003",
+    "src/Acme/Billing.cs:52 DOC003",
+    "src/Acme/Billing.cs:60 DOC003",
+    "src/Acme/Billing.cs:70 DOC004",
+    "src/Acme/Billing.cs:71 DOC004"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "description": "Signature changes need a doc or docs-page change (formatting is not a change); references to removed names and missing members are stale, in Markdown and in cref attributes.",
+  "language": "csharp",
+  "gates": [
+    "drift"
+  ],
+  "expect": [
+    "README.md:5 DOC006",
+    "README.md:5 DOC006",
+    "src/Payments.cs:20 DOC006",
+    "src/Payments.cs:7 DOC005"
+  ]
+}

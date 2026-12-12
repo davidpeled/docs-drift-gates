@@ -1,0 +1,192 @@
+name: CI
+
+# PR policy: every pull request to main must pass the checks of every package its change reaches, carry a
+# changeset and, when it changes what a package publishes, a changelog entry for that package. Nx decides what a
+# change reaches: the `Workspace` job runs `nx affected` against the PR base (or the previous commit of main) and
+# each package job runs only when one of its tasks is affected, then runs just those tasks (see nx.json and the
+# project.json files). Each package job also runs its `docs` target: that package's build of docs-gates checks
+# this repository's own Markdown. The npm package runs on Node 22 and 24, the Python package on Python 3.11 and
+# 3.14, the .NET tool on .NET 10. A change to nx.json or this workflow runs everything, and so does a manual run.
+# Branch protection only needs the "PR checks" job, which fails when any of the others fails; a skipped package
+# job counts as passed.
+
+on:
+  pull_request:
+    branches: [main]
+    # labeled/unlabeled: adding or removing the `no-changelog` label re-runs the changelog check.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workspace:
+    name: Workspace
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      base: ${{ steps.base.outputs.base }}
+      node-gates: ${{ steps.affected.outputs.node-gates }}
+      python-gates: ${{ steps.affected.outputs.python-gates }}
+      dotnet-gates: ${{ steps.affected.outputs.dotnet-gates }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # nx affected diffs against the base commit
+          persist-credentials: false
+      - name: Pick the base commit
+        id: base
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT" in
+            pull_request) base="$PR_BASE" ;;
+            push) base="$PUSH_BEFORE" ;;
+            *) base="" ;;
+          esac
+          if [ -n "$base" ] && ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            echo "::notice::Base commit ${base} is not in the history (new branch or force push); running every task."
+            base=""
+          fi
+          echo "base=${base}" >> "$GITHUB_OUTPUT"
+      # Format (Prettier, whole repo), lint of the repo scripts, changelog shapes, plugin marketplace.
+      - uses: ./.github/actions/nx
+        with:
+          project: workspace
+          targets: format-check lint changelogs marketplace
+          base: ${{ steps.base.outputs.base }}
+      - name: Decide which package jobs run
+        id: affected
+        env:
+          BASE: ${{ steps.base.outputs.base }}
+        run: node scripts/ci-affected.mjs "$BASE" | tee -a "$GITHUB_OUTPUT"
+      # Fails when a PR changes a package without adding a changeset. Changes that need no npm release use an
+      # empty one: `npx changeset add --empty`. The release bot's version PR consumes the changesets, so it is
+      # exempt.
+      - name: Check for a changeset
+        if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: npx changeset status --since="origin/${BASE_REF}"
+      # Fails when a PR changes what a package publishes (the `published` input in its project.json) without a
+      # changelog entry: a changeset naming the npm package, a CHANGELOG.md bullet for Python and .NET. The
+      # `no-changelog` label opts out; the release bot's version PR and Dependabot's PRs are exempt.
+      - name: Check changelog entries
+        if: >-
+          github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main' &&
+          github.event.pull_request.user.login != 'dependabot[bot]' &&
+          !contains(github.event.pull_request.labels.*.name, 'no-changelog')
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/check-changelog-entries.mjs "$BASE_SHA"
+
+  node:
+    name: npm package (Node ${{ matrix.node }})
+    needs: workspace
+    if: needs.workspace.outputs.node-gates == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # nx affected diffs against the base commit; DOC005 and DOC007 compare with it
+          persist-credentials: false
+      # Lint (zero warnings), typecheck, build, tests with coverage thresholds (conformance cases included),
+      # package size, and this package's CLI on the repository's Markdown.
+      - uses: ./.github/actions/nx
+        env:
+          DOCS_GATES_BASE: ${{ needs.workspace.outputs.base }}
+        with:
+          project: node-gates
+          targets: lint typecheck build test package docs
+          node-version: ${{ matrix.node }}
+          base: ${{ needs.workspace.outputs.base }}
+
+  python:
+    name: Python package (Python ${{ matrix.python }})
+    needs: workspace
+    if: needs.workspace.outputs.python-gates == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # nx affected diffs against the base commit; DOC005 and DOC007 compare with it
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      # ruff format and lint, mypy (strict), tests with the coverage threshold ([tool.coverage.report] fail_under
+      # in pyproject.toml), wheel build and size, and this package's CLI on the repository's Markdown.
+      - uses: ./.github/actions/nx
+        env:
+          DOCS_GATES_BASE: ${{ needs.workspace.outputs.base }}
+        with:
+          project: python-gates
+          targets: format-check lint typecheck test package docs
+          base: ${{ needs.workspace.outputs.base }}
+
+  dotnet:
+    name: .NET tool
+    needs: workspace
+    if: needs.workspace.outputs.dotnet-gates == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # nx affected diffs against the base commit; DOC005 and DOC007 compare with it
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: packages/dotnet/global.json
+      # Locked restore with NuGetAudit (a known vulnerable package fails it), dotnet format, build with warnings
+      # as errors, tests with the coverage thresholds (<Threshold> in the test project), pack and package size,
+      # and this package's CLI on the repository's Markdown.
+      - uses: ./.github/actions/nx
+        env:
+          DOCS_GATES_BASE: ${{ needs.workspace.outputs.base }}
+        with:
+          project: dotnet-gates
+          targets: format-check build test package docs
+          base: ${{ needs.workspace.outputs.base }}
+
+  pr-checks:
+    name: PR checks
+    if: always()
+    needs: [workspace, node, python, dotnet]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: All required jobs passed or were not needed
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+          WORKSPACE: ${{ needs.workspace.result }}
+        run: |
+          echo "$RESULTS"
+          if [ "$WORKSPACE" != "success" ]; then
+            echo "::error::The Workspace job did not succeed, so the package jobs were not decided."
+            exit 1
+          fi
+          if echo "$RESULTS" | grep -Eq '"(failure|cancelled)"'; then
+            echo "::error::A required job failed or was cancelled."
+            exit 1
+          fi

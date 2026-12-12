@@ -1,0 +1,86 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "dotnet-gates",
+  "tags": ["lang:csharp", "scope:package"],
+  "namedInputs": {
+    "toolchain": ["sharedGlobals"],
+    "published": [
+      "{projectRoot}/src/**/*",
+      "{projectRoot}/Directory.Build.props",
+      "{projectRoot}/README.md",
+      "{projectRoot}/LICENSE",
+      "{projectRoot}/NOTICE"
+    ],
+    "production": [
+      "{projectRoot}/src/**/*",
+      "{projectRoot}/Directory.Build.props",
+      "{projectRoot}/Directory.Packages.props",
+      "{projectRoot}/global.json",
+      "toolchain"
+    ],
+    "examples": ["{workspaceRoot}/examples/csharp/**/*"]
+  },
+  "targets": {
+    "install": {
+      "command": "dotnet restore DocsDriftGates.sln --locked-mode",
+      "options": { "cwd": "{projectRoot}" },
+      "cache": false,
+      "parallelism": false
+    },
+    "format-check": {
+      "command": "dotnet format DocsDriftGates.sln --verify-no-changes --no-restore",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["install"],
+      "inputs": ["default", "{workspaceRoot}/.editorconfig", "toolchain"],
+      "parallelism": false
+    },
+    "build": {
+      "command": "dotnet build DocsDriftGates.sln -c Release --no-restore",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["install"],
+      "cache": false,
+      "inputs": ["default", "toolchain"],
+      "parallelism": false
+    },
+    "test": {
+      "command": "dotnet test DocsDriftGates.sln -c Release --no-build -p:CollectCoverage=true",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["build"],
+      "cache": false,
+      "inputs": [
+        "default",
+        "examples",
+        "conformance",
+        "toolchain",
+        "{workspaceRoot}/packages/node/src/rules.ts"
+      ],
+      "parallelism": false
+    },
+    "package": {
+      "command": "rm -rf dist && dotnet pack src/DocsDriftGates -c Release --no-build -o dist && size=$(cat dist/*.nupkg | wc -c) && echo \"nupkg: ${size} bytes (budget 12000000)\" && test \"$size\" -le 12000000",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["build"],
+      "inputs": [
+        "production",
+        "{projectRoot}/README.md",
+        "{projectRoot}/LICENSE",
+        "{projectRoot}/NOTICE"
+      ],
+      "outputs": ["{projectRoot}/dist"],
+      "parallelism": false
+    },
+    "docs": {
+      "command": "dotnet run -c Release --no-build --project packages/dotnet/src/DocsDriftGates -- check --root .",
+      "options": { "cwd": "{workspaceRoot}" },
+      "dependsOn": ["build"],
+      "inputs": [
+        "production",
+        "{workspaceRoot}/**/*.md",
+        "{workspaceRoot}/docs-gates.json",
+        "{workspaceRoot}/packages/*/package.json",
+        "{workspaceRoot}/packages/python/pyproject.toml"
+      ],
+      "parallelism": false
+    }
+  }
+}

@@ -1,0 +1,57 @@
+name: Run Nx targets
+description: >-
+  Sets up Node.js, installs the npm workspace and runs Nx targets for one project. With `base`, runs only the
+  tasks a change between `base` and `head` reaches (`nx affected`); without it, runs every task (`nx run-many`).
+  Set up any other toolchain the targets need (uv, .NET) before this step.
+
+inputs:
+  project:
+    description: The Nx project whose tasks to run; tasks of every other project are excluded.
+    required: true
+  targets:
+    description: Space-separated Nx targets.
+    required: true
+  args:
+    description: Extra arguments forwarded to the tasks (for example `--budget 5`).
+    required: false
+    default: ""
+  base:
+    description: Base commit for `nx affected`. Empty runs every task.
+    required: false
+    default: ""
+  head:
+    description: Head commit for `nx affected`.
+    required: false
+    default: HEAD
+  node-version:
+    description: Node.js version.
+    required: false
+    default: "24"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: npm
+    - run: npm ci
+      shell: bash
+    - name: nx ${{ inputs.base && 'affected' || 'run-many' }} -t ${{ inputs.targets }} (${{ inputs.project }})
+      shell: bash
+      env:
+        PROJECT: ${{ inputs.project }}
+        TARGETS: ${{ inputs.targets }}
+        ARGS: ${{ inputs.args }}
+        BASE: ${{ inputs.base }}
+        HEAD_REF: ${{ inputs.head }}
+      run: |
+        read -ra targets <<< "$TARGETS"
+        read -ra args <<< "$ARGS"
+        if [ -n "$BASE" ]; then
+          mode=(affected "--base=${BASE}" "--head=${HEAD_REF}")
+        else
+          mode=(run-many)
+        fi
+        # `--` keeps task arguments such as the benchmarks' `--files` away from Nx's own flags.
+        npx nx "${mode[@]}" -t "${targets[@]}" --exclude="*,!${PROJECT}" --output-style=static -- "${args[@]}"

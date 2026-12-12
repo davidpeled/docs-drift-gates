@@ -1,0 +1,22 @@
+{
+  "docs": ["**/*.md"],
+  "exclude": [
+    "**/CHANGELOG.md",
+    "conformance/**",
+    "**/node_modules/**",
+    "**/.venv/**",
+    "**/bin/**",
+    "**/obj/**",
+    ".changeset/**"
+  ],
+  "typescript": {
+    "entry": ["packages/node/src/index.ts"],
+    "tsconfig": "packages/node/tsconfig.json",
+    "compilerOptions": { "paths": { "docs-drift-gates": ["./packages/node/src/index.ts"] } }
+  },
+  "python": { "roots": ["packages/python/src"], "samples": "compile" },
+  "csharp": {
+    "sources": ["packages/dotnet/src/**/*.cs"],
+    "exclude": ["**/obj/**", "**/bin/**"]
+  }
+}

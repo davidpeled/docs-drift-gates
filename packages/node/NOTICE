@@ -1,0 +1,9 @@
+docs-drift-gates
+Copyright (c) 2026 David (https://github.com/davidpeled) and contributors
+
+This project is licensed under the MIT License (see LICENSE).
+
+This project builds on the following open-source software, each under its own license:
+
+- TypeScript (Apache-2.0), an optional peer dependency - https://www.typescriptlang.org
+- Vitest (MIT) - https://vitest.dev

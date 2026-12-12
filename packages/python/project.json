@@ -1,0 +1,82 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "python-gates",
+  "tags": ["lang:python", "scope:package"],
+  "namedInputs": {
+    "toolchain": [{ "env": "UV_PYTHON" }, "sharedGlobals"],
+    "published": [
+      "{projectRoot}/src/**/*",
+      "{projectRoot}/pyproject.toml",
+      "{projectRoot}/README.md",
+      "{projectRoot}/LICENSE",
+      "{projectRoot}/NOTICE"
+    ],
+    "production": [
+      "{projectRoot}/src/**/*",
+      "{projectRoot}/pyproject.toml",
+      "{projectRoot}/uv.lock",
+      "toolchain"
+    ],
+    "examples": ["{workspaceRoot}/examples/python/**/*"]
+  },
+  "targets": {
+    "install": {
+      "command": "uv sync --locked",
+      "options": { "cwd": "{projectRoot}" },
+      "cache": false
+    },
+    "format-check": {
+      "command": "uv run ruff format --check .",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["install"],
+      "inputs": ["default", "toolchain"]
+    },
+    "lint": {
+      "command": "uv run ruff check .",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["install"],
+      "inputs": ["default", "toolchain"]
+    },
+    "typecheck": {
+      "command": "uv run mypy",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["install"],
+      "inputs": ["default", "toolchain"]
+    },
+    "test": {
+      "command": "uv run coverage run -m pytest && uv run coverage report",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["install"],
+      "inputs": [
+        "default",
+        "examples",
+        "conformance",
+        "toolchain",
+        "{workspaceRoot}/packages/node/src/rules.ts"
+      ]
+    },
+    "package": {
+      "command": "rm -rf dist && uv build && size=$(cat dist/*.whl | wc -c) && echo \"wheel: ${size} bytes (budget 60000)\" && test \"$size\" -le 60000",
+      "options": { "cwd": "{projectRoot}" },
+      "inputs": [
+        "production",
+        "{projectRoot}/README.md",
+        "{projectRoot}/LICENSE",
+        "{projectRoot}/NOTICE"
+      ],
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "docs": {
+      "command": "uv run --project packages/python docs-gates check --root .",
+      "options": { "cwd": "{workspaceRoot}" },
+      "dependsOn": ["install"],
+      "inputs": [
+        "production",
+        "{workspaceRoot}/**/*.md",
+        "{workspaceRoot}/docs-gates.json",
+        "{workspaceRoot}/packages/*/package.json",
+        "{workspaceRoot}/packages/*/src/**/*.csproj"
+      ]
+    }
+  }
+}

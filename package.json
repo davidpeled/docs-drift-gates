@@ -1,0 +1,61 @@
+{
+  "name": "docs-drift-gates-repo",
+  "private": true,
+  "description": "Monorepo of CI gates that keep documentation and changelogs in step with the code, for TypeScript, Python and C#",
+  "author": {
+    "name": "David",
+    "url": "https://github.com/davidpeled"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/davidpeled/docs-drift-gates.git"
+  },
+  "homepage": "https://github.com/davidpeled/docs-drift-gates#readme",
+  "bugs": {
+    "url": "https://github.com/davidpeled/docs-drift-gates/issues"
+  },
+  "type": "module",
+  "workspaces": [
+    "packages/node"
+  ],
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "nx run node-gates:build",
+    "test": "nx run node-gates:test",
+    "typecheck": "nx run node-gates:typecheck",
+    "lint": "nx run-many -t lint -p workspace node-gates",
+    "lint:fix": "eslint . --fix --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "nx run workspace:format-check",
+    "check": "nx run-many -t format-check changelogs marketplace lint typecheck build test package docs -p workspace node-gates",
+    "check:all": "nx run-many -t format-check changelogs marketplace lint typecheck build test package docs",
+    "affected": "nx affected -t format-check changelogs marketplace lint typecheck build test package docs",
+    "graph": "nx graph",
+    "gates": "docs-gates",
+    "audit": "npm audit --omit=dev --audit-level=moderate && npm audit --audit-level=high",
+    "check:changelogs": "node scripts/check-changelogs.mjs",
+    "check:marketplace": "node scripts/check-marketplace.mjs",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "npm run build && changeset publish",
+    "check:licenses": "node scripts/check-licenses.mjs",
+    "check:size": "node scripts/check-package-size.mjs"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.1.0",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.7",
+    "eslint": "^10.0.0",
+    "nx": "24.1.1",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  },
+  "nx": {
+    "includedScripts": []
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "docs-gates-node",
+  "version": "0.1.0",
+  "description": "Add docs-drift-gates (npm) to a TypeScript or JavaScript project: samples type-check, README commands run, exported API documented, docs follow signature changes, version bumps have changelog entries.",
+  "author": {
+    "name": "David",
+    "url": "https://github.com/davidpeled"
+  },
+  "homepage": "https://github.com/davidpeled/docs-drift-gates#ai-assistant-plugins",
+  "repository": "https://github.com/davidpeled/docs-drift-gates",
+  "license": "MIT",
+  "keywords": ["docs", "documentation", "ci", "gates", "typescript"]
+}

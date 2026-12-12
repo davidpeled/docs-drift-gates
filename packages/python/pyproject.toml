@@ -1,0 +1,88 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "docs-drift-gates"
+version = "0.1.0"
+description = "CI gates for Python docs: Markdown code samples compile, tagged README commands run, public APIs have docstrings whose parameters match, docs follow signature changes, and a version bump comes with a changelog entry"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.11"
+authors = [{ name = "David" }]
+keywords = ["docs", "documentation", "doctest", "markdown", "readme", "docstring", "api", "changelog", "ci", "lint"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Documentation",
+  "Topic :: Software Development :: Quality Assurance",
+  "Typing :: Typed",
+]
+dependencies = []
+
+[project.optional-dependencies]
+mypy = ["mypy>=1.13"]
+
+[project.urls]
+Homepage = "https://github.com/davidpeled/docs-drift-gates/tree/main/packages/python#readme"
+Documentation = "https://github.com/davidpeled/docs-drift-gates/tree/main/docs"
+Repository = "https://github.com/davidpeled/docs-drift-gates"
+Issues = "https://github.com/davidpeled/docs-drift-gates/issues"
+Changelog = "https://github.com/davidpeled/docs-drift-gates/blob/main/packages/python/CHANGELOG.md"
+Author = "https://github.com/davidpeled"
+
+[project.scripts]
+docs-gates = "docs_drift_gates.cli:main"
+
+[dependency-groups]
+dev = [
+  "coverage[toml]>=7.6",
+  "mypy>=1.13",
+  "pytest>=8.3",
+  "ruff>=0.8",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/docs_drift_gates"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/docs_drift_gates", "README.md", "CHANGELOG.md", "LICENSE", "NOTICE"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "N", "C4", "PT", "RET", "PTH"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+
+[tool.coverage.run]
+branch = true
+source = ["docs_drift_gates"]
+omit = ["*/__main__.py"]
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError"]

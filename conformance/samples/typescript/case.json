@@ -1,0 +1,13 @@
+{
+  "description": "TypeScript blocks type-check with the project's files, JavaScript blocks parse; skip markers, hidden and visible setup, list indentation.",
+  "language": "typescript",
+  "gates": [
+    "samples"
+  ],
+  "expect": [
+    "README.md:10 DOC001",
+    "README.md:36 DOC001",
+    "README.md:53 DOC001",
+    "README.md:65 DOC001"
+  ]
+}

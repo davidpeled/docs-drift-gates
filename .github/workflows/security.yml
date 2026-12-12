@@ -1,0 +1,156 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # Weekly, so advisories published after the last push still surface.
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    name: npm audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # What users install with the package: fail on any moderate or worse advisory.
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=moderate
+      # Build and test tooling: fail on high or critical, report the rest.
+      - name: Audit all dependencies
+        run: npm audit --audit-level=high
+      - name: Verify registry signatures and provenance
+        run: npm audit signatures
+      - name: Check licenses
+        run: npm run check:licenses
+
+  pip-audit:
+    name: pip-audit (Python package)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.14"
+      # The package has no runtime dependencies, so this audits the locked build and test tooling.
+      - name: Audit locked dependencies
+        run: |
+          uv export --locked --all-groups --no-emit-project --format requirements-txt > requirements.txt
+          uvx pip-audit --strict --disable-pip --requirement requirements.txt
+
+  nuget-audit:
+    name: NuGet audit (.NET tool)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/dotnet
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: packages/dotnet/global.json
+      # NuGetAudit (Directory.Build.props: all packages, any severity) turns an advisory into a restore error.
+      - name: Restore with NuGetAudit
+        run: dotnet restore DocsDriftGates.sln --locked-mode
+      # The tool ships Roslyn (Microsoft.CodeAnalysis.CSharp); this audits it and the test tooling, transitive
+      # ones included.
+      - name: List vulnerable packages
+        run: |
+          dotnet list DocsDriftGates.sln package --vulnerable --include-transitive --format json > vulnerable.json
+          if grep -q '"vulnerabilities"' vulnerable.json; then
+            cat vulnerable.json
+            echo "::error::A NuGet package has a known vulnerability."
+            exit 1
+          fi
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Blocks a PR that adds a dependency (npm, NuGet or GitHub Action) with a known high or critical advisory.
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, python, csharp, actions]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}
+
+  osv-scan:
+    name: OSV-Scanner
+    if: github.event_name != 'pull_request'
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    with:
+      # Every lock file in the repo (package-lock.json, packages/python/uv.lock, the C# packages.lock.json files, ...). Recursive
+      # rather than a list, so the PR scan of the base branch does not fail on a lock file it lacks.
+      scan-args: |-
+        -r
+        ./
+
+  osv-scan-pr:
+    name: OSV-Scanner (PR)
+    if: github.event_name == 'pull_request'
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    with:
+      # Every lock file in the repo (package-lock.json, packages/python/uv.lock, the C# packages.lock.json files, ...). Recursive
+      # rather than a list, so the PR scan of the base branch does not fail on a lock file it lacks.
+      scan-args: |-
+        -r
+        ./

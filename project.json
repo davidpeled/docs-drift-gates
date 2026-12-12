@@ -1,0 +1,47 @@
+{
+  "$schema": "./node_modules/nx/schemas/project-schema.json",
+  "name": "workspace",
+  "tags": ["scope:workspace"],
+  "targets": {
+    "format-check": {
+      "command": "prettier --check .",
+      "inputs": [
+        "default",
+        {
+          "externalDependencies": ["prettier"]
+        }
+      ]
+    },
+    "lint": {
+      "command": "eslint eslint.config.js scripts --max-warnings 0",
+      "inputs": [
+        "{workspaceRoot}/eslint.config.js",
+        "{workspaceRoot}/scripts/**/*",
+        "{workspaceRoot}/tsconfig.base.json",
+        "{workspaceRoot}/package-lock.json",
+        "sharedGlobals"
+      ]
+    },
+    "changelogs": {
+      "command": "node scripts/check-changelogs.mjs",
+      "cache": true,
+      "inputs": [
+        "{workspaceRoot}/scripts/check-changelogs.mjs",
+        "{workspaceRoot}/packages/*/CHANGELOG.md",
+        "{workspaceRoot}/packages/node/package.json",
+        "{workspaceRoot}/packages/python/pyproject.toml",
+        "{workspaceRoot}/packages/dotnet/src/DocsDriftGates/DocsDriftGates.csproj",
+        "sharedGlobals"
+      ]
+    },
+    "marketplace": {
+      "command": "node scripts/check-marketplace.mjs",
+      "cache": true,
+      "inputs": [
+        "{workspaceRoot}/scripts/check-marketplace.mjs",
+        "{workspaceRoot}/.claude-plugin/**/*",
+        "{workspaceRoot}/plugins/**/*"
+      ]
+    }
+  }
+}
