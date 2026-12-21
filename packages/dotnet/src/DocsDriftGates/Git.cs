@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Formats.Tar;
 using System.IO;
+using System.Linq;
 
 /// <summary>The merge base of a ref and HEAD, and what changed since.</summary>
 /// <param name="Commit">The merge base commit.</param>
@@ -110,5 +111,34 @@ internal static class Git
         {
             Directory.Delete(dir, recursive: true);
         }
+    }
+
+    /// <summary>
+    /// The files git sees under a folder: tracked ones and untracked ones it does not ignore, that exist as files
+    /// in the working tree (relative to the root, <c>/</c>-separated, sorted). Null when the root is not in a git
+    /// repository.
+    /// </summary>
+    /// <param name="root">The folder the gates run in.</param>
+    public static List<string>? ListFiles(string root)
+    {
+        int code;
+        string output;
+        try
+        {
+            (code, output, _) = Run(root, false, "ls-files", "-z", "--cached", "--others", "--exclude-standard");
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return null;
+        }
+        if (code != 0)
+        {
+            return null;
+        }
+        var files = new HashSet<string>(output.Split('\0', StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal)
+            .Where(file => File.Exists(Path.Combine(root, file)))
+            .ToList();
+        files.Sort(StringComparer.Ordinal);
+        return files;
     }
 }

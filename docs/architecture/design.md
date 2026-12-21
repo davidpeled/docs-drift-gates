@@ -17,8 +17,13 @@ This page is the shared specification. A change to a gate's behavior belongs in 
 | `api`       | DOC003, DOC004 | Yes        | No                     |
 | `drift`     | DOC005, DOC006 | Yes        | DOC005, part of DOC006 |
 | `changelog` | DOC007, DOC008 | Yes        | DOC007                 |
+| `owners`    | DOC009         | When on    | No                     |
 
 Codes are never reused. A rule's name and code are interchangeable in the config.
+
+Every rule is on by default (`error`) except DOC009, which is opt-in: it holds a repository to a policy, every file
+owned in CODEOWNERS, rather than keeping docs true, so a repository turns it on with `"rules": { "DOC009": "error" }`.
+`check` skips the `owners` gate while DOC009 is off, and `docs-gates owners` says so on stderr.
 
 ## CLI
 
@@ -26,12 +31,13 @@ Codes are never reused. A rule's name and code are interchangeable in the config
 
 | Command      | Does                                                                         |
 | ------------ | ---------------------------------------------------------------------------- |
-| `check`      | The default: `samples`, `api`, `drift` and `changelog`                       |
+| `check`      | The default: `samples`, `api`, `drift`, `changelog` and `owners`             |
 | `samples`    | DOC001                                                                       |
 | `commands`   | DOC002                                                                       |
 | `api`        | DOC003, DOC004                                                               |
 | `drift`      | DOC005, DOC006                                                               |
 | `changelog`  | DOC007, DOC008                                                               |
+| `owners`     | DOC009                                                                       |
 | `surface`    | Prints the public API as JSON; `--out` writes a snapshot, `--check` compares |
 | `list-rules` | Lists the rules                                                              |
 
@@ -107,6 +113,18 @@ unless the config lists `packages`. Its changelog is the nearest `CHANGELOG.md`,
 case) at or above the manifest's folder. A version heading matches when the version appears in a heading as a
 whole token: `1.4.0` matches `## [1.4.0] - 2026-12-01` and `## v1.4.0`, but not `## 1.4.0-beta.1`.
 
+## Code owners
+
+DOC009 reads the first of `.github/CODEOWNERS`, `CODEOWNERS` and `docs/CODEOWNERS` under the root (GitHub's
+order), or `owners.file`. The files it checks are `git ls-files --cached --others --exclude-standard` that exist
+as files, so ignored files need no owner; outside a git repository it walks the root like the other gates.
+
+Patterns are matched with gitignore rules, as GitHub does: a pattern with a `/` other than a trailing one is
+anchored at the root, one without matches at any depth; `*` and `?` stay within a segment; `**/`, `/**/` and a
+trailing `/**` cross segments, and any other `**` is a `*`; a trailing `/` matches folders only; a pattern matches
+a file when it matches the file's path or the path of a folder the file is in. The last matching line wins, and a
+line without owners leaves its files unowned. Each file without an owner is one finding at line 1, column 1.
+
 ## Decisions
 
 - **Three native packages, not one tool.** Each ecosystem installs its own tools: `npm`, `pip`/`uv` and
@@ -119,5 +137,7 @@ whole token: `1.4.0` matches `## [1.4.0] - 2026-12-01` and `## v1.4.0`, but not 
 - **Syntax-only surfaces for Python and C#.** Building the surface without importing modules or compiling
   projects keeps the gates fast and safe on untrusted pull requests, and lets the base surface come from
   `git archive` without a build.
+- **DOC009 is opt-in.** Code ownership is a team policy, not a property of the docs, and many repositories have
+  no CODEOWNERS file at all. Turning it on by default would fail them on upgrade.
 - **Names over symbols for DOC006.** References are resolved by name against the surface, not by a compiler, so
   the same rule works on Markdown pages, which no compiler sees.

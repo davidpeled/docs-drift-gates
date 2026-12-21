@@ -103,3 +103,20 @@ def with_base_tree(base: BaseInfo, use: Callable[[Path], T]) -> T:
         with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
             tar.extractall(tmp, filter="data")
         return use(Path(tmp) / base.prefix if base.prefix else Path(tmp))
+
+
+def list_git_files(root: Path) -> list[str] | None:
+    """The files git sees under a folder: tracked ones and untracked ones it does not ignore.
+
+    Args:
+        root: The folder the gates run in.
+
+    Returns:
+        The ones that exist as files in the working tree, relative to the root, ``/``-separated and sorted,
+        or None when the root is not in a git repository.
+    """
+    try:
+        out = _git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    except (subprocess.CalledProcessError, OSError):
+        return None
+    return sorted(f for f in set(out.split("\0")) if f and (root / f).is_file())

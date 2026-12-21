@@ -10,11 +10,12 @@ class Rule:
     """One rule: its stable code, its name and the gate that runs it.
 
     Attributes:
-        code: Stable code, ``DOC001`` to ``DOC008``. Codes are never reused.
+        code: Stable code, ``DOC001`` to ``DOC009``. Codes are never reused.
         name: Kebab-case name, the same in every language.
         gate: The gate that runs the rule.
         needs_base: Whether the rule needs a base commit (``--base``) to compare against.
         description: One line on what the rule checks.
+        default_severity: The severity when ``rules`` in the config sets none: ``off`` for opt-in rules.
     """
 
     code: str
@@ -22,6 +23,7 @@ class Rule:
     gate: str
     needs_base: bool
     description: str
+    default_severity: str = "error"
 
 
 RULES: tuple[Rule, ...] = (
@@ -80,6 +82,14 @@ RULES: tuple[Rule, ...] = (
         "changelog",
         False,
         "A package's changelog has a heading for its current version.",
+    ),
+    Rule(
+        "DOC009",
+        "codeowners-coverage",
+        "owners",
+        False,
+        "Every file has an owner in CODEOWNERS (off by default).",
+        "off",
     ),
 )
 

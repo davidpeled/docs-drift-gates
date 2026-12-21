@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { loadConfig } from "./config.js";
+import { loadConfig, severityOf } from "./config.js";
 import { formatFindings, type OutputFormat } from "./findings.js";
 import { DEFAULT_GATES, extractSurface, runGates } from "./index.js";
 import { RULES, type GateName } from "./rules.js";
@@ -12,12 +12,13 @@ import { diffSnapshots, serializeSnapshot, toSnapshot, type SnapshotEntry } from
 const HELP = `Usage: docs-gates <command> [options]
 
 Commands:
-  check        Run the samples, api, drift and changelog gates (the default)
+  check        Run the samples, api, drift, changelog and owners gates (the default)
   samples      DOC001: TypeScript and JavaScript code blocks in Markdown compile
   commands     DOC002: shell blocks tagged \`test\` run and print what they should (slow)
   api          DOC003, DOC004: exported symbols are documented, @param names match
   drift        DOC005, DOC006: docs follow signature changes, no stale references
   changelog    DOC007, DOC008: a version bump changes the changelog, which lists the version
+  owners       DOC009: every file has an owner in CODEOWNERS (off unless the config turns it on)
   surface      Print the public API as JSON; --out writes a snapshot, --check compares with one
   list-rules   List the rules
 
@@ -40,6 +41,7 @@ const COMMANDS = new Set([
   "api",
   "drift",
   "changelog",
+  "owners",
   "surface",
   "list-rules",
 ]);
@@ -122,6 +124,11 @@ function main(argv: string[]): number {
     gates,
     ...(values.container ? { container: values.container } : {}),
   });
+  if (command === "owners" && severityOf(loadConfig(root), "DOC009") === "off") {
+    result.notes.push(
+      'DOC009 is off; turn it on with "rules": { "DOC009": "error" } in docs-gates.json',
+    );
+  }
   if (result.findings.length > 0) console.log(formatFindings(result.findings, format));
   else if (format === "json") console.log("[]");
   for (const note of result.notes) process.stderr.write(`docs-gates: ${note}\n`);

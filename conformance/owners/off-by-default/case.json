@@ -1,0 +1,5 @@
+{
+  "description": "DOC009 is off unless the config turns it on: no CODEOWNERS file and no finding.",
+  "gates": ["owners"],
+  "expect": []
+}

@@ -1,0 +1,5 @@
+{
+  "description": "Turned on with no CODEOWNERS in .github/, the root or docs/: one finding, at .github/CODEOWNERS.",
+  "gates": ["owners"],
+  "expect": [".github/CODEOWNERS:1 DOC009"]
+}
