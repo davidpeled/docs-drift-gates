@@ -8,7 +8,8 @@ CI gates that keep TypeScript and JavaScript docs honest. They fail a build when
 - a pull request changes a public signature but not its docs (DOC005), or the docs reference a symbol that no
   longer exists (DOC006),
 - a version bump comes without a changelog entry (DOC007), or the changelog has no heading for the current version
-  (DOC008).
+  (DOC008),
+- a file has no owner in CODEOWNERS (DOC009), once you turn that rule on.
 
 The same rules, config file and CLI are available for [Python](../python/README.md) and
 [C#](../dotnet/README.md), so a polyglot repository gets one set of gates.

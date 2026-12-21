@@ -6,8 +6,9 @@ argument-hint: "[error|warn]"
 
 # Set up DocsDriftGates for C#
 
-[`DocsDriftGates`](https://www.nuget.org/packages/DocsDriftGates) is a .NET tool, `docs-gates`, with eight rules
-(DOC001 to DOC008) in five gates: `samples`, `commands`, `api`, `drift` and `changelog`. Full docs:
+[`DocsDriftGates`](https://www.nuget.org/packages/DocsDriftGates) is a .NET tool, `docs-gates`, with nine rules
+(DOC001 to DOC009) in six gates: `samples`, `commands`, `api`, `drift`, `changelog` and `owners`
+(DOC009, off unless turned on). Full docs:
 https://github.com/davidpeled/docs-drift-gates/tree/main/packages/dotnet
 
 Work through the steps in order. Every step should leave `dotnet docs-gates check` runnable.
@@ -37,6 +38,8 @@ Before changing anything, find out:
   that call the project's own API need its built assembly in `csharp.references`.
 - **Changelogs**: which packages have a `CHANGELOG.md`.
 - **CI**: GitHub Actions (`.github/workflows/`), Azure Pipelines, or something else.
+- **CODEOWNERS**: whether `.github/CODEOWNERS`, `CODEOWNERS` or `docs/CODEOWNERS` exists. DOC009 (every file
+  has an owner) is off by default; turn it on with `"DOC009": "error"` in `rules` only if the user wants it.
 
 ## 3. Install
 
@@ -88,6 +91,8 @@ Run `dotnet docs-gates check`. Without `--base`, DOC005 and DOC007 are skipped; 
   outside this project.
 - **DOC008** (no heading for the current version): add the heading only if the version is unreleased and the
   user agrees.
+- **DOC009** (no owner in CODEOWNERS, only when turned on): list the files. Add owners only with the user's
+  names for them; leave out files nobody needs to own with `owners.exclude`.
 
 Then run `dotnet docs-gates check --base origin/main` (or the default branch) to see DOC005 and DOC007.
 

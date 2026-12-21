@@ -1,7 +1,8 @@
 /**
  * docs-drift-gates: CI gates that keep docs in step with the code. Markdown code samples compile, tagged
  * README commands run, every exported symbol is documented with matching parameter names, docs follow
- * signature changes, and every version bump comes with a changelog entry.
+ * signature changes, every version bump comes with a changelog entry, and, when turned on, every file has an
+ * owner in CODEOWNERS.
  *
  * @packageDocumentation
  */
@@ -13,6 +14,7 @@ import { runChangelogGate } from "./gates/changelog.js";
 import { runCommandsGate } from "./gates/commands.js";
 import { createContext } from "./gates/context.js";
 import { checkSignatureChanges, checkStaleReferences } from "./gates/drift.js";
+import { runOwnersGate } from "./gates/owners.js";
 import { runSamplesGate } from "./gates/samples.js";
 import { resolveBase, withBaseTree } from "./git.js";
 import { excludeIds, type Surface } from "./surface/model.js";
@@ -32,8 +34,17 @@ export { readManifestVersion, type ManifestVersion } from "./gates/changelog.js"
 export { RULES, findRule, type GateName, type RuleInfo, type Severity } from "./rules.js";
 export type { ApiDeclaration, DocParam, DocReference, Surface } from "./surface/model.js";
 
-/** The gates `docs-gates check` runs: all but `commands`, which is slow and runs on its own. */
-export const DEFAULT_GATES: readonly GateName[] = ["samples", "api", "drift", "changelog"];
+/**
+ * The gates `docs-gates check` runs: all but `commands`, which is slow and runs on its own. `owners` runs only
+ * when DOC009 is turned on in the config.
+ */
+export const DEFAULT_GATES: readonly GateName[] = [
+  "samples",
+  "api",
+  "drift",
+  "changelog",
+  "owners",
+];
 
 /** Options of {@link runGates}. */
 export interface RunOptions {
@@ -99,6 +110,9 @@ export function runGates(options: RunOptions = {}): RunResult {
     findings.push(...checkStaleReferences(ctx, headSurface(), baseSurface));
   }
   if (gates.has("changelog")) findings.push(...runChangelogGate(ctx));
+  if (gates.has("owners") && severityOf(config, "DOC009") !== "off") {
+    findings.push(...runOwnersGate(ctx));
+  }
   if (!base) {
     const needBase = RULES.filter((rule) => rule.needsBase && gates.has(rule.gate)).map(
       (rule) => rule.code,

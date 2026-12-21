@@ -1,0 +1,12 @@
+{
+  "description": "gitignore-style patterns, the last match wins, a pattern without owners unowns its files, a trailing / matches folders only, owners.exclude skips files, and CODEOWNERS itself needs an owner.",
+  "gates": ["owners"],
+  "expect": [
+    ".github/CODEOWNERS:1 DOC009",
+    "build/nested/app.js:1 DOC009",
+    "fixtures.json:1 DOC009",
+    "src/generated/README.md:1 DOC009",
+    "src/generated/api.ts:1 DOC009",
+    "tools/logs:1 DOC009"
+  ]
+}

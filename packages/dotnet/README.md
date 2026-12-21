@@ -9,7 +9,8 @@ CI gates that keep C# docs honest, as a .NET tool (`docs-gates`). They fail a bu
 - a pull request changes a public signature but not its docs (DOC005), or the docs reference a symbol that no
   longer exists (DOC006),
 - a version bump in a `.csproj` or `Directory.Build.props` comes without a changelog entry (DOC007), or the
-  changelog has no heading for the current version (DOC008).
+  changelog has no heading for the current version (DOC008),
+- a file has no owner in CODEOWNERS (DOC009), once you turn that rule on.
 
 The same rules, config file and CLI are available for [TypeScript](../node/README.md) and
 [Python](../python/README.md), so a polyglot repository gets one set of gates.

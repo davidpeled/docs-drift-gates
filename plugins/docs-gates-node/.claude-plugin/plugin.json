@@ -1,6 +1,6 @@
 {
   "name": "docs-gates-node",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Add docs-drift-gates (npm) to a TypeScript or JavaScript project: samples type-check, README commands run, exported API documented, docs follow signature changes, version bumps have changelog entries.",
   "author": {
     "name": "David",

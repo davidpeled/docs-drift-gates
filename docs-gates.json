@@ -1,5 +1,6 @@
 {
   "docs": ["**/*.md"],
+  "rules": { "DOC009": "error" },
   "exclude": [
     "**/CHANGELOG.md",
     "conformance/**",

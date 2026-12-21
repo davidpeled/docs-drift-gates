@@ -112,7 +112,7 @@ at **0.1.0** and stay **pre-1.0** while the rules and config settle:
 | A bug fix, a false positive removed, a doc fix                     | patch      | patch    |
 
 A breaking change before 1.0 starts its changelog line with **Breaking:** and says how to migrate. Rule names and
-codes (`DOC001` to `DOC008`) are stable.
+codes (`DOC001` to `DOC009`) are stable.
 
 ### Changelogs
 

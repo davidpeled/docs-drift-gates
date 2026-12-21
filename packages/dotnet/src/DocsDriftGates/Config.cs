@@ -60,6 +60,15 @@ internal sealed class GatesConfig
     /// <summary>Names never reported as stale references.</summary>
     public List<string> IgnoreReferences { get; init; } = [];
 
+    /// <summary>
+    /// The CODEOWNERS file; empty uses the first of <c>.github/CODEOWNERS</c>, <c>CODEOWNERS</c> and
+    /// <c>docs/CODEOWNERS</c>.
+    /// </summary>
+    public string OwnersFile { get; init; } = "";
+
+    /// <summary>Files (globs) that need no owner in CODEOWNERS.</summary>
+    public List<string> OwnersExclude { get; init; } = [];
+
     /// <summary>Packages for the changelog gate; null discovers every versioned manifest.</summary>
     public List<PackageConfig>? Packages { get; init; }
 
@@ -81,7 +90,8 @@ internal sealed class GatesConfig
 
     /// <summary>The severity findings of a rule get.</summary>
     /// <param name="code">The rule code.</param>
-    public string SeverityOf(string code) => Rules.TryGetValue(code, out var severity) ? severity : "error";
+    public string SeverityOf(string code) =>
+        Rules.TryGetValue(code, out var severity) ? severity : DocsDriftGates.Rules.Find(code)?.DefaultSeverity ?? "error";
 
     /// <summary>Reads <c>docs-gates.json</c> from a folder and fills in the defaults.</summary>
     /// <param name="root">The folder the gates run in.</param>
@@ -164,6 +174,7 @@ internal sealed class GatesConfig
         var commands = Section(raw, "commands");
         var api = Section(raw, "api");
         var drift = Section(raw, "drift");
+        var owners = Section(raw, "owners");
         var csharp = Section(raw, "csharp");
         var timeout = 120.0;
         if (Get(commands, "timeout") is { } t)
@@ -203,6 +214,8 @@ internal sealed class GatesConfig
             RequireParams = Get(api, "requireParams") is { ValueKind: JsonValueKind.True },
             ApiExclude = Strings(Get(api, "exclude"), "api.exclude", []),
             IgnoreReferences = Strings(Get(drift, "ignoreReferences"), "drift.ignoreReferences", []),
+            OwnersFile = String(owners, "file", ""),
+            OwnersExclude = Strings(Get(owners, "exclude"), "owners.exclude", []),
             Packages = packages,
             CSharpSources = Strings(Get(csharp, "sources"), "csharp.sources", defaultSources),
             CSharpExclude = Strings(Get(csharp, "exclude"), "csharp.exclude", DefaultCSharpExclude),
