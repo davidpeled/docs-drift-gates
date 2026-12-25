@@ -16,7 +16,7 @@ export interface GatesConfig {
   docs: string[];
   /** Files no gate reads. Default `["**\/CHANGELOG.md"]`: changelogs quote old APIs on purpose. */
   exclude: string[];
-  /** Severity per rule, keyed by code or name. Rules not listed are errors. */
+  /** Severity per rule, keyed by code or name. Rules not listed get their default: `error`, or `off` for DOC009. */
   rules: Record<string, Severity>;
   /** The README command gate. */
   commands: {
@@ -38,6 +38,13 @@ export interface GatesConfig {
   drift: {
     /** Names that are never reported as stale references. */
     ignoreReferences: string[];
+  };
+  /** The CODEOWNERS gate (DOC009, off unless `rules` turns it on). */
+  owners: {
+    /** The CODEOWNERS file. Default: the first of `.github/CODEOWNERS`, `CODEOWNERS` and `docs/CODEOWNERS`. */
+    file?: string;
+    /** Files (globs) that need no owner. */
+    exclude: string[];
   };
   /** Packages for the changelog gate. Default: every versioned manifest found under the root. */
   packages?: PackageConfig[];
@@ -62,6 +69,7 @@ const DEFAULTS: GatesConfig = {
   commands: { timeout: 120, shell: "bash" },
   api: { requireParams: false, exclude: [] },
   drift: { ignoreReferences: [] },
+  owners: { exclude: [] },
   typescript: { entry: [], compilerOptions: {} },
 };
 
@@ -128,6 +136,7 @@ export function resolveConfig(raw: Record<string, unknown>, root: string): Gates
   const commands = section("commands");
   const api = section("api");
   const drift = section("drift");
+  const owners = section("owners");
   const ts = section("typescript");
   let packages: PackageConfig[] | undefined;
   if (raw.packages !== undefined) {
@@ -166,6 +175,10 @@ export function resolveConfig(raw: Record<string, unknown>, root: string): Gates
       exclude: stringList(api.exclude, "api.exclude", []),
     },
     drift: { ignoreReferences: stringList(drift.ignoreReferences, "drift.ignoreReferences", []) },
+    owners: {
+      ...(typeof owners.file === "string" ? { file: owners.file } : {}),
+      exclude: stringList(owners.exclude, "owners.exclude", []),
+    },
     typescript: {
       entry: stringList(ts.entry, "typescript.entry", defaultEntry),
       compilerOptions: isObject(ts.compilerOptions) ? ts.compilerOptions : {},
@@ -179,5 +192,5 @@ export function resolveConfig(raw: Record<string, unknown>, root: string): Gates
 
 /** The severity a finding of `code` gets under `config`. */
 export function severityOf(config: GatesConfig, code: string): Severity {
-  return config.rules[code] ?? "error";
+  return config.rules[code] ?? findRule(code)?.defaultSeverity ?? "error";
 }

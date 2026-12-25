@@ -16,12 +16,13 @@ from docs_drift_gates.runner import DEFAULT_GATES, extract_surface, run_gates
 from docs_drift_gates.snapshot import diff_snapshots, serialize_snapshot, to_snapshot
 
 COMMANDS = {
-    "check": "Run the samples, api, drift and changelog gates (the default)",
+    "check": "Run the samples, api, drift, changelog and owners gates (the default)",
     "samples": "DOC001: Python code blocks in Markdown compile",
     "commands": "DOC002: shell blocks tagged `test` run and print what they should (slow)",
     "api": "DOC003, DOC004: public symbols have docstrings whose parameters match",
     "drift": "DOC005, DOC006: docs follow signature changes, no stale references",
     "changelog": "DOC007, DOC008: a version bump changes the changelog, which lists the version",
+    "owners": "DOC009: every file has an owner in CODEOWNERS (off unless the config turns it on)",
     "surface": "Print the public API as JSON; --out writes a snapshot, --check compares with one",
     "list-rules": "List the rules",
 }
@@ -100,6 +101,10 @@ def main(argv: list[str] | None = None) -> int:
             base = f"origin/{os.environ['GITHUB_BASE_REF']}"
         gates = DEFAULT_GATES if args.command == "check" else (args.command,)
         result = run_gates(root, base, gates, args.container)
+        if args.command == "owners" and load_config(root).severity("DOC009") == "off":
+            result.notes.append(
+                'DOC009 is off; turn it on with "rules": { "DOC009": "error" } in docs-gates.json'
+            )
     except Exception as error:
         print(f"docs-gates: {error}", file=sys.stderr)
         return 2

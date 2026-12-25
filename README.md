@@ -33,9 +33,11 @@ see [CONTRIBUTING.md](CONTRIBUTING.md#versioning).
 | `drift`     | [DOC006 no-stale-doc-references](docs/rules/no-stale-doc-references.md)         | Docs or doc comments reference a symbol that no longer exists                    |
 | `changelog` | [DOC007 version-bump-has-changelog](docs/rules/version-bump-has-changelog.md)   | A package's version changes and its changelog does not                           |
 | `changelog` | [DOC008 changelog-has-version](docs/rules/changelog-has-version.md)             | A package's changelog has no heading for its current version                     |
+| `owners`    | [DOC009 codeowners-coverage](docs/rules/codeowners-coverage.md)                 | Opt-in: a file has no owner in CODEOWNERS                                        |
 
-`docs-gates check` runs every gate except `commands`, which is slow: run it nightly and on pull requests that
-touch docs or build files, in a clean container (`--container <image>`). See [CI recipes](docs/ci.md).
+`docs-gates check` runs every gate except `commands`, which is slow, and `owners`, which runs once
+`docs-gates.json` turns DOC009 on (`"rules": { "DOC009": "error" }`). Run `commands` nightly and on pull
+requests that touch docs or build files, in a clean container (`--container <image>`). See [CI recipes](docs/ci.md).
 
 ## Quick look
 
@@ -83,7 +85,7 @@ npx docs-gates list-rules
 ```output contains
 DOC001  code-sample-compiles         samples    Fenced code samples in Markdown compile or type-check.
 ...
-DOC008  changelog-has-version        changelog  A package's changelog has a heading for its current version.
+DOC009  codeowners-coverage          owners     Every file has an owner in CODEOWNERS (off by default).
 ```
 
 ## AI assistant plugins
@@ -184,7 +186,7 @@ results are cached locally. See [CONTRIBUTING.md](CONTRIBUTING.md#nx).
 conformance/         Shared test cases (Markdown, code, git history) every package must pass
 docs/
   architecture/      The shared design and specification (design.md)
-  rules/             One page per rule, DOC001 to DOC008
+  rules/             One page per rule, DOC001 to DOC009
   configuration.md   docs-gates.json
   ci.md              GitHub Actions and Nx recipes
 packages/

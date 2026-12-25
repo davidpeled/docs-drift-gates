@@ -14,6 +14,7 @@ table in `pyproject.toml`.
   "commands": { "timeout": 120, "shell": "bash", "container": "node:24" },
   "api": { "requireParams": false, "exclude": ["internal.**"] },
   "drift": { "ignoreReferences": ["window.fetch"] },
+  "owners": { "file": ".github/CODEOWNERS", "exclude": ["vendor/**"] },
   "packages": [{ "manifest": "package.json", "changelog": "CHANGELOG.md" }],
   "typescript": {
     "entry": ["src/index.ts"],
@@ -34,13 +35,15 @@ table in `pyproject.toml`.
 | ---------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `docs`                       | `["**/*.md"]`                                           | Markdown files the gates read                                                             |
 | `exclude`                    | `["**/CHANGELOG.md"]`                                   | Files no gate reads; changelogs quote old APIs on purpose                                 |
-| `rules`                      | every rule `error`                                      | `error`, `warn` or `off` per rule, by code or name                                        |
+| `rules`                      | every rule `error`, DOC009 `off`                        | `error`, `warn` or `off` per rule, by code or name                                        |
 | `commands.timeout`           | `120`                                                   | Seconds a `test` block may run                                                            |
 | `commands.shell`             | `bash`                                                  | Shell that runs each block                                                                |
 | `commands.container`         | none                                                    | Docker image to run each block in a fresh container                                       |
 | `api.requireParams`          | `false`                                                 | Require parameter docs even in doc comments that document none                            |
 | `api.exclude`                | `[]`                                                    | Globs over dotted symbol ids that `api` and `drift` skip                                  |
 | `drift.ignoreReferences`     | `[]`                                                    | References DOC006 never reports, as written                                               |
+| `owners.file`                | the first of `.github/`, the root and `docs/`           | The CODEOWNERS file DOC009 reads                                                          |
+| `owners.exclude`             | `[]`                                                    | Files (globs) DOC009 does not require an owner for                                        |
 | `packages`                   | every versioned manifest                                | Packages for the changelog gate, each a `manifest` and an optional `changelog`            |
 | `typescript.entry`           | `["src/index.ts"]` when it exists                       | Entry points whose exports are the public API                                             |
 | `typescript.tsconfig`        | `tsconfig.json` when it exists                          | The tsconfig samples compile with                                                         |

@@ -14,6 +14,7 @@ from docs_drift_gates.config import resolve_config
 from docs_drift_gates.findings import sort_findings
 from docs_drift_gates.gates.changelog import find_changelog, read_manifest_version
 from docs_drift_gates.gates.commands import normalize_output, output_matches
+from docs_drift_gates.gates.owners import compile_owners_pattern, owners_pattern_matches, parse_codeowners
 from docs_drift_gates.gates.samples import pycon_to_source
 from docs_drift_gates.globs import find_files, glob_to_regex, matches_any
 from docs_drift_gates.markdown import parse_markdown, samples_of
@@ -40,7 +41,8 @@ def write(root: Path, files: dict[str, str]) -> Path:
 
 
 def test_rules() -> None:
-    assert [r.code for r in RULES] == [f"DOC00{i}" for i in range(1, 9)]
+    assert [r.code for r in RULES] == [f"DOC00{i}" for i in range(1, 10)]
+    assert [r.code for r in RULES if r.default_severity == "off"] == ["DOC009"]
     assert find_rule("doc-params-match") is RULES[3]
     assert find_rule("doc004") is RULES[3]
     assert find_rule("nope") is None
@@ -115,6 +117,8 @@ def test_config_defaults_and_sources(tmp_path: Path) -> None:
         {"packages": {}},
         {"packages": [{}]},
         {"python": {"samples": "maybe"}},
+        {"owners": []},
+        {"owners": {"exclude": "vendor/**"}},
     ],
 )
 def test_bad_configs(raw: dict[str, object], tmp_path: Path) -> None:
@@ -324,6 +328,78 @@ def test_python_surface(tmp_path: Path) -> None:
     assert diff_snapshots([], snapshot[:1])[0].startswith("+ ")
 
 
+def test_parse_codeowners() -> None:
+    entries = parse_codeowners("# c\n\n*.md @a @b # docs\r\n\\#x.txt @c\n/gen/\n")
+    assert [(e.pattern, e.owners, e.line) for e in entries] == [
+        ("*.md", ("@a", "@b"), 3),
+        ("#x.txt", ("@c",), 4),
+        ("/gen/", (), 5),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("pattern", "file", "matches"),
+    [
+        ("*", "a/b/c.ts", True),
+        ("*.js", "src/a.js", True),
+        ("/*.js", "src/a.js", False),
+        ("/*.js", "a.js", True),
+        ("docs", "src/docs/a.md", True),
+        ("docs/", "docs", False),
+        ("docs/", "x/docs/a.md", True),
+        ("/docs/", "x/docs/a.md", False),
+        ("src/docs", "x/src/docs/a.md", False),
+        ("apps/*", "apps/web/a.ts", True),
+        ("apps/*.ts", "apps/web/a.ts", False),
+        ("**/logs", "a/b/logs/x", True),
+        ("a/**/b.ts", "a/b.ts", True),
+        ("a/**/b.ts", "a/x/y/b.ts", True),
+        ("a/**", "a/x/y.ts", True),
+        ("a/**", "a", False),
+        ("**", "x/y", True),
+        ("x***.ts", "x1.ts", True),
+        ("?.ts", "ab.ts", False),
+        ("f(1).txt", "f(1).txt", True),
+        ("/", "a", False),
+    ],
+)
+def test_owners_patterns(pattern: str, file: str, matches: bool) -> None:
+    assert owners_pattern_matches(compile_owners_pattern(pattern), file) is matches
+
+
+def test_owners_gate(tmp_path: Path) -> None:
+    write(tmp_path / "off", {"a.txt": ""})
+    assert run_gates(tmp_path / "off", gates=["owners"]).findings == []
+    missing = tmp_path / "missing"
+    write(
+        missing, {"docs-gates.json": json.dumps({"rules": {"DOC009": "error"}, "owners": {"file": "OWNERS"}})}
+    )
+    result = run_gates(missing, gates=["owners"])
+    assert [f"{f.file} {f.message}" for f in result.findings] == [
+        "OWNERS the CODEOWNERS file OWNERS does not exist"
+    ]
+    assert result.errors == 1
+    repo = tmp_path / "repo"
+    write(
+        repo,
+        {
+            ".gitignore": "*.log\n",
+            "pkg/CODEOWNERS": "*.ts @a\n",
+            "pkg/a.ts": "",
+            "pkg/b.txt": "",
+            "pkg/c.log": "",
+            "docs-gates.json": "{}",
+            "pkg/docs-gates.json": json.dumps(
+                {"rules": {"DOC009": "warn"}, "owners": {"exclude": ["docs-gates.json"]}}
+            ),
+        },
+    )
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    result = run_gates(repo / "pkg", gates=["owners"])
+    assert [f"{f.file} {f.severity}" for f in result.findings] == ["CODEOWNERS warn", "b.txt warn"]
+    assert result.errors == 0
+
+
 def test_base_handling(tmp_path: Path) -> None:
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
     with pytest.raises(ValueError, match="merge base"):
@@ -369,7 +445,9 @@ def test_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: py
     monkeypatch.delenv("GITHUB_BASE_REF", raising=False)
     monkeypatch.delenv("DOCS_GATES_BASE", raising=False)
     assert main(["list-rules"]) == 0
-    assert "DOC008" in capsys.readouterr().out
+    assert "DOC009" in capsys.readouterr().out
+    assert main(["owners", "--root", root]) == 0
+    assert "DOC009 is off" in capsys.readouterr().err
     assert main(["samples", "--root", root, "--format", "github"]) == 1
     assert "::error file=README.md,line=2" in capsys.readouterr().out
     assert main(["changelog", "--root", root, "--format", "json"]) == 0

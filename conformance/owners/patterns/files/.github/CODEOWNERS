@@ -1,0 +1,9 @@
+# Docs belong to the docs team
+*.md @acme/docs
+/src/ @acme/dev
+src/generated/
+build/*.js @acme/build
+**/fixtures/** @acme/qa
+\#notes.txt @acme/docs
+docs-gates.json   @acme/dev   # inline comment
+logs/ @acme/ops

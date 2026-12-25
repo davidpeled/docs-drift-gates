@@ -12,14 +12,17 @@ from docs_drift_gates.gates.api import check_surface_docs
 from docs_drift_gates.gates.changelog import run_changelog_gate
 from docs_drift_gates.gates.commands import run_commands_gate
 from docs_drift_gates.gates.drift import check_signature_changes, check_stale_references
+from docs_drift_gates.gates.owners import run_owners_gate
 from docs_drift_gates.gates.samples import run_samples_gate
 from docs_drift_gates.git import resolve_base, with_base_tree
 from docs_drift_gates.rules import RULES
 from docs_drift_gates.surface.model import Surface, exclude_ids
 from docs_drift_gates.surface.python import extract_python_surface
 
-DEFAULT_GATES = ("samples", "api", "drift", "changelog")
-"""The gates ``docs-gates check`` runs: all but ``commands``, which is slow and runs on its own."""
+DEFAULT_GATES = ("samples", "api", "drift", "changelog", "owners")
+"""The gates ``docs-gates check`` runs: all but ``commands``, which is slow and runs on its own.
+
+``owners`` runs only when DOC009 is turned on in the config."""
 
 
 @dataclass
@@ -101,6 +104,8 @@ def run_gates(
         findings += check_stale_references(ctx, head_surface(), base_surface)
     if "changelog" in selected:
         findings += run_changelog_gate(ctx)
+    if "owners" in selected and config.severity("DOC009") != "off":
+        findings += run_owners_gate(ctx)
     result = RunResult()
     if base_info is None:
         need = [r.code for r in RULES if r.needs_base and r.gate in selected]

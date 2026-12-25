@@ -7,6 +7,11 @@ import { ConfigError, loadConfig, resolveConfig } from "../src/config.ts";
 import { formatFindings, sortFindings, type Finding } from "../src/findings.ts";
 import { normalizeOutput, outputMatches } from "../src/gates/commands.ts";
 import { findChangelog, readManifestVersion } from "../src/gates/changelog.ts";
+import {
+  compileOwnersPattern,
+  ownersPatternMatches,
+  parseCodeowners,
+} from "../src/gates/owners.ts";
 import { findFiles, globToRegExp, matchesAny } from "../src/glob.ts";
 import { RULES, extractSurface, findRule, parseMarkdown, runGates } from "../src/index.ts";
 import { samplesOf } from "../src/markdown.ts";
@@ -34,7 +39,7 @@ afterEach(() => {
 });
 
 describe("rules", () => {
-  it("lists eight rules with stable codes", () => {
+  it("lists nine rules with stable codes", () => {
     expect(RULES.map((r) => r.code)).toEqual([
       "DOC001",
       "DOC002",
@@ -44,7 +49,9 @@ describe("rules", () => {
       "DOC006",
       "DOC007",
       "DOC008",
+      "DOC009",
     ]);
+    expect(RULES.filter((r) => r.defaultSeverity === "off").map((r) => r.code)).toEqual(["DOC009"]);
     expect(findRule("doc-params-match")?.code).toBe("DOC004");
     expect(findRule("doc004")?.name).toBe("doc-params-match");
     expect(findRule("nope")).toBeUndefined();
@@ -125,6 +132,8 @@ describe("config", () => {
       { commands: { timeout: -1 } },
       { packages: {} },
       { packages: [{}] },
+      { owners: [] },
+      { owners: { exclude: "vendor/**" } },
     ];
     for (const raw of bad) expect(() => resolveConfig(raw, "/nowhere")).toThrow(ConfigError);
   });
@@ -340,6 +349,78 @@ describe("surface snapshot", () => {
   });
 });
 
+describe("owners", () => {
+  const owns = (pattern: string, file: string): boolean =>
+    ownersPatternMatches(compileOwnersPattern(pattern), file);
+  it("parses CODEOWNERS lines", () => {
+    expect(parseCodeowners("# c\n\n*.md @a @b # docs\r\n\\#x.txt @c\n/gen/\n")).toEqual([
+      { pattern: "*.md", owners: ["@a", "@b"], line: 3 },
+      { pattern: "#x.txt", owners: ["@c"], line: 4 },
+      { pattern: "/gen/", owners: [], line: 5 },
+    ]);
+  });
+  it("matches patterns like gitignore", () => {
+    expect(owns("*", "a/b/c.ts")).toBe(true);
+    expect(owns("*.js", "src/a.js")).toBe(true);
+    expect(owns("/*.js", "src/a.js")).toBe(false);
+    expect(owns("/*.js", "a.js")).toBe(true);
+    expect(owns("docs", "src/docs/a.md")).toBe(true);
+    expect(owns("docs/", "docs")).toBe(false);
+    expect(owns("docs/", "x/docs/a.md")).toBe(true);
+    expect(owns("/docs/", "x/docs/a.md")).toBe(false);
+    expect(owns("src/docs", "x/src/docs/a.md")).toBe(false);
+    expect(owns("apps/*", "apps/web/a.ts")).toBe(true);
+    expect(owns("apps/*.ts", "apps/web/a.ts")).toBe(false);
+    expect(owns("**/logs", "a/b/logs/x")).toBe(true);
+    expect(owns("a/**/b.ts", "a/b.ts")).toBe(true);
+    expect(owns("a/**/b.ts", "a/x/y/b.ts")).toBe(true);
+    expect(owns("a/**", "a/x/y.ts")).toBe(true);
+    expect(owns("a/**", "a")).toBe(false);
+    expect(owns("**", "x/y")).toBe(true);
+    expect(owns("x***.ts", "x1.ts")).toBe(true);
+    expect(owns("?.ts", "ab.ts")).toBe(false);
+    expect(owns("f(1).txt", "f(1).txt")).toBe(true);
+    expect(owns("/", "a")).toBe(false);
+  });
+  it("is off unless the config turns it on", () => {
+    expect(runGates({ root: project({ "a.txt": "" }), gates: ["owners"] }).findings).toEqual([]);
+  });
+  it("reports a configured CODEOWNERS file that does not exist", () => {
+    const root = project({
+      "docs-gates.json": JSON.stringify({
+        rules: { DOC009: "error" },
+        owners: { file: "OWNERS" },
+      }),
+    });
+    const { findings, errors } = runGates({ root, gates: ["owners"] });
+    expect(findings.map((f) => `${f.file} ${f.message}`)).toEqual([
+      "OWNERS the CODEOWNERS file OWNERS does not exist",
+    ]);
+    expect(errors).toBe(1);
+  });
+  it("lists the files git sees, from a sub-folder too", () => {
+    const root = project({
+      ".gitignore": "*.log\n",
+      "pkg/CODEOWNERS": "*.ts @a\n",
+      "pkg/a.ts": "",
+      "pkg/b.txt": "",
+      "pkg/c.log": "",
+      "docs-gates.json": "{}",
+    });
+    writeFileSync(
+      path.join(root, "pkg/docs-gates.json"),
+      JSON.stringify({ rules: { DOC009: "warn" }, owners: { exclude: ["docs-gates.json"] } }),
+    );
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    const { findings, errors } = runGates({ root: path.join(root, "pkg"), gates: ["owners"] });
+    expect(findings.map((f) => `${f.file} ${f.severity}`)).toEqual([
+      "CODEOWNERS warn",
+      "b.txt warn",
+    ]);
+    expect(errors).toBe(0);
+  });
+});
+
 describe("base handling", () => {
   it("fails clearly for an unknown base ref", () => {
     const root = project({ "README.md": "" });
@@ -376,7 +457,8 @@ describe("cli", () => {
     });
     expect(run(["--help"], root).stdout).toContain("Usage: docs-gates");
     expect(run(["--version"], root).stdout).toMatch(/^\d+\.\d+\.\d+/);
-    expect(run(["list-rules"], root).stdout).toContain("DOC008");
+    expect(run(["list-rules"], root).stdout).toContain("DOC009");
+    expect(run(["owners"], root).stderr).toContain("DOC009 is off");
     expect(run(["bogus"], root).status).toBe(2);
     expect(run(["check", "--format", "xml"], root).status).toBe(2);
     const failing = run(["samples", "--format", "github"], root);

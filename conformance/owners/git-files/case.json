@@ -1,0 +1,5 @@
+{
+  "description": "In a git repository the gate checks the files git lists: an ignored file needs no owner, a deleted one is gone. The rule is turned on by name, as a warning, with a root CODEOWNERS.",
+  "gates": ["owners"],
+  "expect": ["generated/out.txt:1 DOC009"]
+}

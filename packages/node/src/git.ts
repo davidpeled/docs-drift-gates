@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -82,4 +82,23 @@ export function withBaseTree<T>(root: string, base: BaseInfo, use: (dir: string)
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+/**
+ * The files git sees under `root`: tracked ones and untracked ones it does not ignore, that exist as files in the
+ * working tree (relative to the root, `/`-separated, sorted). Undefined when the root is not in a git repository.
+ *
+ * @param root - The folder the gates run in.
+ */
+export function listGitFiles(root: string): string[] | undefined {
+  let out: string;
+  try {
+    out = git(root, ["ls-files", "-z", "--cached", "--others", "--exclude-standard"]);
+  } catch {
+    return undefined;
+  }
+  const files = new Set(out.split("\0").filter(Boolean));
+  return [...files]
+    .filter((file) => statSync(path.join(root, file), { throwIfNoEntry: false })?.isFile() === true)
+    .sort();
 }
