@@ -1,6 +1,6 @@
 {
   "name": "docs-gates-python",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Add docs-drift-gates (PyPI) to a Python project: samples compile, README commands run, public API has matching docstrings, docs follow signature changes, version bumps have changelog entries.",
   "author": {
     "name": "David",

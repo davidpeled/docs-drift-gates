@@ -40,7 +40,8 @@ public sealed class UnitTests : IDisposable
     [Fact]
     public void Rules_have_stable_codes_and_match_the_typescript_package()
     {
-        Assert.Equal(Enumerable.Range(1, 8).Select(i => $"DOC00{i}"), Rules.All.Select(r => r.Code));
+        Assert.Equal(Enumerable.Range(1, 9).Select(i => $"DOC00{i}"), Rules.All.Select(r => r.Code));
+        Assert.Equal(["DOC009"], Rules.All.Where(r => r.DefaultSeverity == "off").Select(r => r.Code));
         Assert.Equal("DOC004", Rules.Find("doc-params-match")?.Code);
         Assert.Equal("doc-params-match", Rules.Find("doc004")?.Name);
         Assert.Null(Rules.Find("nope"));
@@ -104,6 +105,8 @@ public sealed class UnitTests : IDisposable
     [InlineData("""{ "commands": { "timeout": -1 } }""")]
     [InlineData("""{ "packages": {} }""")]
     [InlineData("""{ "packages": [{}] }""")]
+    [InlineData("""{ "owners": [] }""")]
+    [InlineData("""{ "owners": { "exclude": "vendor/**" } }""")]
     public void Config_rejects_bad_values(string json) =>
         Assert.Throws<ConfigException>(() => Config(json, "/nowhere"));
 
@@ -352,6 +355,64 @@ public sealed class UnitTests : IDisposable
     }
 
     [Fact]
+    public void Codeowners_lines_parse()
+    {
+        var entries = OwnersGate.Parse("# c\n\n*.md @a @b # docs\r\n\\#x.txt @c\n/gen/\n");
+        Assert.Equal(
+            ["*.md [@a,@b] 3", "#x.txt [@c] 4", "/gen/ [] 5"],
+            entries.Select(e => $"{e.Pattern} [{string.Join(',', e.Owners)}] {e.Line}"));
+    }
+
+    [Theory]
+    [InlineData("*", "a/b/c.ts", true)]
+    [InlineData("*.js", "src/a.js", true)]
+    [InlineData("/*.js", "src/a.js", false)]
+    [InlineData("/*.js", "a.js", true)]
+    [InlineData("docs", "src/docs/a.md", true)]
+    [InlineData("docs/", "docs", false)]
+    [InlineData("docs/", "x/docs/a.md", true)]
+    [InlineData("/docs/", "x/docs/a.md", false)]
+    [InlineData("src/docs", "x/src/docs/a.md", false)]
+    [InlineData("apps/*", "apps/web/a.ts", true)]
+    [InlineData("apps/*.ts", "apps/web/a.ts", false)]
+    [InlineData("**/logs", "a/b/logs/x", true)]
+    [InlineData("a/**/b.ts", "a/b.ts", true)]
+    [InlineData("a/**/b.ts", "a/x/y/b.ts", true)]
+    [InlineData("a/**", "a/x/y.ts", true)]
+    [InlineData("a/**", "a", false)]
+    [InlineData("**", "x/y", true)]
+    [InlineData("x***.ts", "x1.ts", true)]
+    [InlineData("?.ts", "ab.ts", false)]
+    [InlineData("f(1).txt", "f(1).txt", true)]
+    [InlineData("/", "a", false)]
+    public void Codeowners_patterns_match_like_gitignore(string pattern, string file, bool matches) =>
+        Assert.Equal(matches, OwnersGate.Matches(OwnersGate.Compile(pattern), file));
+
+    [Fact]
+    public void Owners_gate_is_opt_in_and_lists_the_files_git_sees()
+    {
+        Assert.Empty(Runner.Run(Project(new() { ["a.txt"] = "" }), null, ["owners"]).Findings);
+        var missing = Project(new() { ["docs-gates.json"] = """{ "rules": { "DOC009": "error" }, "owners": { "file": "OWNERS" } }""" });
+        var result = Runner.Run(missing, null, ["owners"]);
+        Assert.Equal(["OWNERS the CODEOWNERS file OWNERS does not exist"], result.Findings.Select(f => $"{f.File} {f.Message}"));
+        Assert.Equal(1, result.Errors);
+        var repo = Project(new()
+        {
+            [".gitignore"] = "*.log\n",
+            ["pkg/CODEOWNERS"] = "*.cs @a\n",
+            ["pkg/A.cs"] = "",
+            ["pkg/b.txt"] = "",
+            ["pkg/c.log"] = "",
+            ["docs-gates.json"] = "{}",
+            ["pkg/docs-gates.json"] = """{ "rules": { "DOC009": "warn" }, "owners": { "exclude": ["docs-gates.json"] } }""",
+        });
+        Process.Start(new ProcessStartInfo("git", "init -q") { WorkingDirectory = repo })!.WaitForExit();
+        result = Runner.Run(Path.Combine(repo, "pkg"), null, ["owners"]);
+        Assert.Equal(["CODEOWNERS warn", "b.txt warn"], result.Findings.Select(f => $"{f.File} {f.Severity}"));
+        Assert.Equal(0, result.Errors);
+    }
+
+    [Fact]
     public void Base_handling_fails_clearly_and_notes_skipped_rules()
     {
         var root = Project([]);
@@ -372,6 +433,7 @@ public sealed class UnitTests : IDisposable
             LastOut = "";
             var code = Program.Run(args, stdout, stderr);
             LastOut = stdout.ToString();
+            LastErr = stderr.ToString();
             return code;
         }
         Environment.SetEnvironmentVariable("GITHUB_BASE_REF", null);
@@ -380,7 +442,9 @@ public sealed class UnitTests : IDisposable
         Assert.Contains("Usage: docs-gates", LastOut, StringComparison.Ordinal);
         Assert.Equal(0, Run("--version"));
         Assert.Equal(0, Run("list-rules"));
-        Assert.Contains("DOC008", LastOut, StringComparison.Ordinal);
+        Assert.Contains("DOC009", LastOut, StringComparison.Ordinal);
+        Assert.Equal(0, Run("owners", "--root", root));
+        Assert.Contains("DOC009 is off", LastErr, StringComparison.Ordinal);
         Assert.Equal(2, Run("bogus"));
         Assert.Equal(2, Run("check", "--nope", "x"));
         Assert.Equal(2, Run("check", "--root"));
@@ -409,4 +473,6 @@ public sealed class UnitTests : IDisposable
     }
 
     private static string LastOut { get; set; } = "";
+
+    private static string LastErr { get; set; } = "";
 }

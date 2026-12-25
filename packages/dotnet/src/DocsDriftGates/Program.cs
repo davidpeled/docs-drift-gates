@@ -13,12 +13,13 @@ internal static class Program
         Usage: docs-gates <command> [options]
 
         Commands:
-          check        Run the samples, api, drift and changelog gates (the default)
+          check        Run the samples, api, drift, changelog and owners gates (the default)
           samples      DOC001: C# code blocks in Markdown compile
           commands     DOC002: shell blocks tagged `test` run and print what they should (slow)
           api          DOC003, DOC004: public types and members have XML docs whose <param> tags match
           drift        DOC005, DOC006: docs follow signature changes, no stale references
           changelog    DOC007, DOC008: a version bump changes the changelog, which lists the version
+          owners       DOC009: every file has an owner in CODEOWNERS (off unless the config turns it on)
           surface      Print the public API as JSON; --out writes a snapshot, --check compares with one
           list-rules   List the rules
 
@@ -37,7 +38,7 @@ internal static class Program
 
     private static readonly HashSet<string> Commands = new(StringComparer.Ordinal)
     {
-        "check", "samples", "commands", "api", "drift", "changelog", "surface", "list-rules",
+        "check", "samples", "commands", "api", "drift", "changelog", "owners", "surface", "list-rules",
     };
 
     /// <summary>Runs the CLI.</summary>
@@ -115,6 +116,10 @@ internal static class Program
                 ?? (NonEmpty(Environment.GetEnvironmentVariable("GITHUB_BASE_REF")) is { } pr ? $"origin/{pr}" : null);
             IReadOnlyList<string> gates = command == "check" ? Runner.DefaultGates : [command];
             var result = Runner.Run(root, baseRef, [.. gates], options.GetValueOrDefault("container", ""));
+            if (command == "owners" && GatesConfig.Load(root).SeverityOf("DOC009") == "off")
+            {
+                result.Notes.Add("DOC009 is off; turn it on with \"rules\": { \"DOC009\": \"error\" } in docs-gates.json");
+            }
             if (result.Findings.Count > 0)
             {
                 stdout.WriteLine(Findings.Format(result.Findings, format));

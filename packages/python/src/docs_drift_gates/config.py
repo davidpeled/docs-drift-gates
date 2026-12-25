@@ -44,6 +44,9 @@ class GatesConfig:
         require_params: Require every parameter to be documented, even when a docstring documents none.
         api_exclude: Symbol ids (globs over dotted names) the API and drift gates skip.
         ignore_references: Names never reported as stale references.
+        owners_file: The CODEOWNERS file, or empty for the first of ``.github/CODEOWNERS``, ``CODEOWNERS``
+            and ``docs/CODEOWNERS``.
+        owners_exclude: Files (globs) that need no owner in CODEOWNERS.
         packages: Packages for the changelog gate; None discovers every versioned manifest.
         python_roots: Folders that hold the importable packages.
         python_samples: How Python samples are checked: ``compile``, ``mypy`` or ``run``.
@@ -58,6 +61,8 @@ class GatesConfig:
     require_params: bool = False
     api_exclude: list[str] = field(default_factory=list)
     ignore_references: list[str] = field(default_factory=list)
+    owners_file: str = ""
+    owners_exclude: list[str] = field(default_factory=list)
     packages: list[PackageConfig] | None = None
     python_roots: list[str] = field(default_factory=list)
     python_samples: str = "compile"
@@ -71,7 +76,8 @@ class GatesConfig:
         Returns:
             ``error``, ``warn`` or ``off``.
         """
-        return self.rules.get(code, "error")
+        rule = find_rule(code)
+        return self.rules.get(code, rule.default_severity if rule else "error")
 
 
 def _section(raw: dict[str, Any], key: str) -> dict[str, Any]:
@@ -110,6 +116,7 @@ def resolve_config(raw: dict[str, Any], root: Path) -> GatesConfig:
     commands = _section(raw, "commands")
     api = _section(raw, "api")
     drift = _section(raw, "drift")
+    owners = _section(raw, "owners")
     python = _section(raw, "python")
     timeout = commands.get("timeout", 120)
     if not isinstance(timeout, int | float) or isinstance(timeout, bool) or timeout <= 0:
@@ -138,6 +145,8 @@ def resolve_config(raw: dict[str, Any], root: Path) -> GatesConfig:
         require_params=api.get("requireParams") is True,
         api_exclude=_strings(api.get("exclude"), "api.exclude", []),
         ignore_references=_strings(drift.get("ignoreReferences"), "drift.ignoreReferences", []),
+        owners_file=str(owners.get("file", "")),
+        owners_exclude=_strings(owners.get("exclude"), "owners.exclude", []),
         packages=packages,
         python_roots=_strings(python.get("roots"), "python.roots", default_roots),
         python_samples=samples,

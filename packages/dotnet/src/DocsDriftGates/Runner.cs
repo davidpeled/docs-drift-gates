@@ -18,8 +18,11 @@ internal sealed record RunResult(List<Finding> Findings, List<string> Notes)
 /// <summary>Runs the gates.</summary>
 internal static class Runner
 {
-    /// <summary>The gates <c>docs-gates check</c> runs: all but <c>commands</c>, which is slow.</summary>
-    public static readonly IReadOnlyList<string> DefaultGates = ["samples", "api", "drift", "changelog"];
+    /// <summary>
+    /// The gates <c>docs-gates check</c> runs: all but <c>commands</c>, which is slow. <c>owners</c> runs only when
+    /// DOC009 is turned on in the config.
+    /// </summary>
+    public static readonly IReadOnlyList<string> DefaultGates = ["samples", "api", "drift", "changelog", "owners"];
 
     /// <summary>Extracts the C# public API of a project, as the API and drift gates see it.</summary>
     /// <param name="root">The project folder.</param>
@@ -68,6 +71,10 @@ internal static class Runner
         if (gates.Contains("changelog"))
         {
             findings.AddRange(ChangelogGate.Run(ctx));
+        }
+        if (gates.Contains("owners") && config.SeverityOf("DOC009") != "off")
+        {
+            findings.AddRange(OwnersGate.Run(ctx));
         }
         var notes = new List<string>();
         if (baseInfo is null)

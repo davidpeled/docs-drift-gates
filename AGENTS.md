@@ -13,7 +13,7 @@ The repo is an Nx workspace: every package has a `project.json` with the same ta
 checks. `npm run affected` runs every check a change reaches; `npx nx run <project>:<target>` runs one. See
 CONTRIBUTING.md#nx.
 
-All three packages implement the same rules (DOC001 to DOC008), config file (`docs-gates.json`), CLI and output. A
+All three packages implement the same rules (DOC001 to DOC009), config file (`docs-gates.json`), CLI and output. A
 change to a gate's behavior belongs in all three, with a case in `conformance/` that all three test suites run. Read
 `docs/architecture/design.md` before changing a gate.
 

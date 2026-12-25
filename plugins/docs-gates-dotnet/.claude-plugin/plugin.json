@@ -1,6 +1,6 @@
 {
   "name": "docs-gates-dotnet",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Add the DocsDriftGates .NET tool to a C# solution: samples compile, README commands run, public API has matching XML docs, docs follow signature changes, version bumps have changelog entries.",
   "author": {
     "name": "David",
