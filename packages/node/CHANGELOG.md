@@ -1,5 +1,12 @@
 # docs-drift-gates
 
+## 0.2.1
+
+### Patch Changes
+
+- 4958077: Published from GitHub Actions through npm trusted publishing (OIDC) with provenance, with no long-lived npm token.
+  No change to the package's behavior.
+
 ## 0.2.0
 
 ### Minor Changes
